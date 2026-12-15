@@ -32,35 +32,35 @@ pub struct LimitQuery {
     pub limit: Option<i64>,
 }
 
-fn extract_client_info(headers: &HeaderMap) -> (Option<&str>, Option<&str>) {
+fn extract_client_info(
+    headers: &HeaderMap,
+    resolved: Option<crate::middleware::rate_limit::ResolvedClientIp>,
+) -> (Option<&str>, Option<String>) {
     let ua = headers.get("user-agent").and_then(|v| v.to_str().ok());
-    let ip = headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.split(',').next())
-        .map(|s| s.trim())
-        .or_else(|| {
-            headers
-                .get("x-real-ip")
-                .and_then(|v| v.to_str().ok())
-                .map(|s| s.trim())
-        });
+    let ip = crate::middleware::rate_limit::extract_request_ip(headers, resolved);
     (ua, ip)
 }
 
 pub async fn get_security_summary(
     State(state): State<AppState>,
     user: AuthenticatedUser,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
 ) -> Result<Json<SecuritySummaryResponse>, AppError> {
-    let (ua, ip) = extract_client_info(&headers);
+    let (ua, ip) = extract_client_info(&headers, resolved.map(|axum::extract::Extension(r)| r));
 
     let settings = sec_service::get_security_settings(&state.db, user.user_id).await?;
     let passkeys = sec_service::list_passkeys(&state.db, user.user_id).await?;
     let backup_codes_count = sec_service::get_backup_codes_status(&state.db, user.user_id).await?;
-    let threat_report =
-        sec_service::evaluate_ato_risk(&state.db, &state.redis, user.user_id, &user.email, ip, ua)
-            .await?;
+    let threat_report = sec_service::evaluate_ato_risk(
+        &state.db,
+        &state.redis,
+        user.user_id,
+        &user.email,
+        ip.as_deref(),
+        ua,
+    )
+    .await?;
     let recovery_status =
         sec_service::get_recovery_status(&state.db, user.user_id, &user.email).await?;
     let active_alerts = sec_service::get_security_alerts(&state.db, user.user_id).await?;
@@ -96,7 +96,9 @@ pub async fn enroll_totp(
     State(state): State<AppState>,
     user: AuthenticatedUser,
 ) -> Result<Json<TotpEnrollResponse>, AppError> {
-    let response = sec_service::enroll_totp(&state.db, user.user_id, &user.email).await?;
+    let response =
+        sec_service::enroll_totp_with_config(&state.db, &state.config, user.user_id, &user.email)
+            .await?;
     Ok(Json(response))
 }
 
@@ -105,7 +107,13 @@ pub async fn confirm_totp(
     user: AuthenticatedUser,
     Json(payload): Json<VerifyTotpRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let success = sec_service::confirm_totp(&state.db, user.user_id, &payload.code).await?;
+    let success = sec_service::confirm_totp_with_config(
+        &state.db,
+        &state.config,
+        user.user_id,
+        &payload.code,
+    )
+    .await?;
     if !success {
         return Err(AppError::Validation(
             "Invalid TOTP authentication code. Please check your authenticator clock.".to_string(),
@@ -250,27 +258,28 @@ pub async fn authenticate_step_up(
     user: AuthenticatedUser,
     Json(payload): Json<StepUpChallengeRequest>,
 ) -> Result<Json<StepUpTokenResponse>, AppError> {
-    let response =
-        sec_service::authenticate_step_up(&state.db, &state.redis, user.user_id, payload).await?;
+    let response = sec_service::authenticate_step_up_with_config(
+        &state.db,
+        &state.redis,
+        &state.config,
+        user.user_id,
+        payload,
+    )
+    .await?;
     Ok(Json(response))
 }
 
 pub async fn list_devices(
     State(state): State<AppState>,
     user: AuthenticatedUser,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<DeviceInfo>>, AppError> {
-    let (ua, ip) = extract_client_info(&headers);
-    let _ = sec_service::register_device_activity(
-        &state.db,
-        user.user_id,
-        ua,
-        ip,
-        Some("Current Location"),
-    )
-    .await;
+    let (ua, ip) = extract_client_info(&headers, resolved.map(|axum::extract::Extension(r)| r));
+    let _ = sec_service::register_device_activity(&state.db, user.user_id, ua, ip.as_deref(), None)
+        .await;
 
-    let devices = sec_service::list_devices(&state.db, user.user_id, ua, ip).await?;
+    let devices = sec_service::list_devices(&state.db, user.user_id, ua, ip.as_deref()).await?;
     Ok(Json(devices))
 }
 
@@ -321,12 +330,19 @@ pub async fn resolve_security_alert(
 pub async fn get_threat_intelligence(
     State(state): State<AppState>,
     user: AuthenticatedUser,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
 ) -> Result<Json<ThreatIntelligenceReport>, AppError> {
-    let (ua, ip) = extract_client_info(&headers);
-    let report =
-        sec_service::evaluate_ato_risk(&state.db, &state.redis, user.user_id, &user.email, ip, ua)
-            .await?;
+    let (ua, ip) = extract_client_info(&headers, resolved.map(|axum::extract::Extension(r)| r));
+    let report = sec_service::evaluate_ato_risk(
+        &state.db,
+        &state.redis,
+        user.user_id,
+        &user.email,
+        ip.as_deref(),
+        ua,
+    )
+    .await?;
     Ok(Json(report))
 }
 
@@ -367,9 +383,12 @@ pub async fn revoke_other_sessions(
         ));
     }
 
-    let sessions = session_service::list_user_sessions(&state.db, user.user_id, None).await?;
+    let sessions =
+        session_service::list_user_sessions(&state.db, user.user_id, user.session_id).await?;
     for s in sessions {
-        let _ = session_service::invalidate_session(&state.db, &state.redis, s.id).await;
+        if !s.is_current {
+            let _ = session_service::invalidate_session(&state.db, &state.redis, s.id).await;
+        }
     }
 
     Ok(StatusCode::NO_CONTENT)
