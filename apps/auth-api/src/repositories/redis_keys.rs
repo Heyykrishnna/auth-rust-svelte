@@ -44,6 +44,10 @@ pub fn global_pending_registration_key(normalized_email: &str) -> String {
     global_key("pending_reg", normalized_email)
 }
 
+pub fn global_social_oauth_state_key(state_hash: &str) -> String {
+    global_key("social_oauth_state", state_hash)
+}
+
 pub fn env_app_session_key(environment_id: EnvironmentId, session_id: AppSessionId) -> String {
     env_key(environment_id, "app_session", &session_id.to_string())
 }
