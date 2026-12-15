@@ -54,6 +54,8 @@ pub struct AccessTokenClaims {
     pub sub: String,
     pub email: String,
     pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sid: Option<String>,
     #[serde(default)]
     pub roles: Vec<String>,
     #[serde(default)]
