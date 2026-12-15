@@ -14,7 +14,8 @@ pub async fn list_sessions(
     State(state): State<AppState>,
     user: AuthenticatedUser,
 ) -> Result<Json<Vec<SessionResponse>>, AppError> {
-    let sessions = session_service::list_user_sessions(&state.db, user.user_id, None).await?;
+    let sessions =
+        session_service::list_user_sessions(&state.db, user.user_id, user.session_id).await?;
     Ok(Json(sessions))
 }
 
