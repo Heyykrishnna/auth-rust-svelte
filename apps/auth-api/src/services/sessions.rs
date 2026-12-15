@@ -76,7 +76,10 @@ pub async fn create_session_with_id(
     .await?;
     commit_tx(tx).await?;
 
-    session_repo::store_redis_session(redis, &session).await?;
+    if let Err(err) = session_repo::store_redis_session(redis, &session).await {
+        tracing::warn!(session_id = %session.id, error = %err, "Failed to cache session in Redis; PostgreSQL fallback remains authoritative");
+        crate::services::metrics::record_redis_op("session_store", 0.0, true);
+    }
 
     Ok(session)
 }
