@@ -198,7 +198,7 @@ pub async fn verify_user_email(
     }
 
     let mut tx = begin_tx(db).await?;
-    let row = sqlx::query_as::<_, UserEmailRow>(
+    let row = match sqlx::query_as::<_, UserEmailRow>(
         r#"
         UPDATE user_emails
         SET verified_at = NOW(), updated_at = NOW()
@@ -209,7 +209,16 @@ pub async fn verify_user_email(
     .bind(user_id)
     .bind(&clean_email)
     .fetch_optional(&mut *tx)
-    .await?
+    .await
+    {
+        Ok(row) => row,
+        Err(sqlx::Error::Database(db_err)) if db_err.code().as_deref() == Some("23505") => {
+            return Err(AppError::Validation(
+                "Unable to verify this email address".to_string(),
+            ));
+        }
+        Err(err) => return Err(AppError::Database(err)),
+    }
     .ok_or_else(|| AppError::NotFound("Email address not found on account".to_string()))?;
 
     let (user_version,): (i64,) = sqlx::query_as(
