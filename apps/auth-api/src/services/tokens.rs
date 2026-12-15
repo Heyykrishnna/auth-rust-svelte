@@ -288,13 +288,7 @@ pub async fn verify_any_tenant_access_token(
         .as_deref()
         .ok_or_else(|| AppError::InvalidToken("Missing kid header".to_string()))?;
 
-    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
-        .await?
-        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
-
-    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
-        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
-
+    let jwk = resolve_verifiable_jwk(db, kid).await?;
     let decoding_key = cached_decoding_key(&jwk)?;
 
     let mut validation = Validation::new(Algorithm::ES256);
@@ -328,13 +322,7 @@ pub async fn verify_tenant_id_token_hint(
         .as_deref()
         .ok_or_else(|| AppError::InvalidToken("Missing kid header".to_string()))?;
 
-    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
-        .await?
-        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
-
-    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
-        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
-
+    let jwk = resolve_verifiable_jwk(db, kid).await?;
     let decoding_key = cached_decoding_key(&jwk)?;
 
     let mut validation = Validation::new(Algorithm::ES256);
@@ -427,12 +415,7 @@ pub async fn verify_tenant_access_token(
         .as_deref()
         .ok_or_else(|| AppError::InvalidToken("Missing kid header".to_string()))?;
 
-    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
-        .await?
-        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
-
-    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
-        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
+    let jwk = resolve_verifiable_jwk(db, kid).await?;
 
     verify_es256_access_token_with_jwk(
         token,
@@ -461,6 +444,7 @@ pub async fn issue_legacy_es256_token_pair(
         sub: user_id.to_string(),
         email: email.to_string(),
         display_name: display_name.to_string(),
+        sid: Some(session_id.to_string()),
         roles,
         permissions,
         iat: now,
@@ -513,11 +497,7 @@ pub async fn verify_legacy_es256_access_token(
         .kid
         .as_deref()
         .ok_or_else(|| AppError::InvalidToken("Missing kid header".to_string()))?;
-    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
-        .await?
-        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
-    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
-        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
+    let jwk = resolve_verifiable_jwk(db, kid).await?;
     let decoding_key = cached_decoding_key(&jwk)?;
     let mut validation = Validation::new(Algorithm::ES256);
     validation.validate_exp = true;
@@ -542,11 +522,7 @@ pub async fn verify_legacy_es256_refresh_token(
         .kid
         .as_deref()
         .ok_or_else(|| AppError::InvalidToken("Missing kid header".to_string()))?;
-    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
-        .await?
-        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
-    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
-        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
+    let jwk = resolve_verifiable_jwk(db, kid).await?;
     let decoding_key = cached_decoding_key(&jwk)?;
     let mut validation = Validation::new(Algorithm::ES256);
     validation.validate_exp = true;
@@ -603,6 +579,7 @@ pub fn generate_token_pair_with_roles_and_permissions(
         sub: user_id.to_string(),
         email: email.to_string(),
         display_name: display_name.to_string(),
+        sid: Some(session_id.to_string()),
         roles,
         permissions,
         iat: now,
@@ -684,6 +661,70 @@ pub fn validate_email_verification_token(
     decode::<EmailVerificationClaims>(token, &key, &validation)
         .map(|data| data.claims)
         .map_err(|e| AppError::InvalidToken(e.to_string()))
+}
+
+const JWK_CACHE_TTL_SECS: u64 = 30;
+const JWK_CACHE_MAX_ENTRIES: usize = 256;
+
+#[derive(Clone)]
+struct CachedJwkEntry {
+    jwk: EcPublicJwk,
+    expires_at: std::time::Instant,
+}
+
+fn jwk_cache() -> &'static std::sync::Mutex<std::collections::HashMap<String, CachedJwkEntry>> {
+    static JWK_CACHE: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, CachedJwkEntry>>,
+    > = std::sync::OnceLock::new();
+    JWK_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+pub fn invalidate_signing_key_cache() {
+    if let Ok(mut cache) = jwk_cache().lock() {
+        cache.clear();
+    }
+}
+
+pub fn invalidate_signing_key_kid(kid: &str) {
+    if let Ok(mut cache) = jwk_cache().lock() {
+        cache.remove(kid);
+    }
+}
+
+pub async fn resolve_verifiable_jwk(db: &PgPool, kid: &str) -> Result<EcPublicJwk, AppError> {
+    let now = std::time::Instant::now();
+    if let Ok(cache) = jwk_cache().lock() {
+        if let Some(entry) = cache.get(kid) {
+            if entry.expires_at > now {
+                return Ok(entry.jwk.clone());
+            }
+        }
+    }
+
+    let key_record = key_repo::find_verifiable_signing_key_by_kid(db, kid)
+        .await?
+        .ok_or_else(|| AppError::InvalidToken("Unknown or revoked signing key".to_string()))?;
+
+    let jwk: EcPublicJwk = serde_json::from_value(key_record.public_jwk)
+        .map_err(|e| AppError::Internal(format!("Corrupted public JWK: {e}")))?;
+
+    if let Ok(mut cache) = jwk_cache().lock() {
+        if cache.len() >= JWK_CACHE_MAX_ENTRIES {
+            cache.retain(|_, entry| entry.expires_at > now);
+            if cache.len() >= JWK_CACHE_MAX_ENTRIES {
+                cache.clear();
+            }
+        }
+        cache.insert(
+            kid.to_string(),
+            CachedJwkEntry {
+                jwk: jwk.clone(),
+                expires_at: now + std::time::Duration::from_secs(JWK_CACHE_TTL_SECS),
+            },
+        );
+    }
+
+    Ok(jwk)
 }
 
 fn cached_decoding_key(jwk: &EcPublicJwk) -> Result<DecodingKey, AppError> {
