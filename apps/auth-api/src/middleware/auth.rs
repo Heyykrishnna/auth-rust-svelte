@@ -15,6 +15,7 @@ pub struct AuthenticatedUser {
     pub user_id: Uuid,
     pub email: String,
     pub display_name: String,
+    pub session_id: Option<Uuid>,
     pub jti: String,
     pub roles: HashSet<Role>,
     pub permissions: HashSet<Permission>,
@@ -93,6 +94,10 @@ impl FromRequestParts<AppState> for AuthenticatedUser {
 
         let user_id = Uuid::parse_str(&claims.sub)
             .map_err(|_| AppError::Unauthorized("Invalid subject in token".to_string()))?;
+        let session_id = claims
+            .sid
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw).ok());
 
         let roles: HashSet<Role> = claims.roles.into_iter().map(Role::from).collect();
         let permissions: HashSet<Permission> = claims
@@ -105,6 +110,7 @@ impl FromRequestParts<AppState> for AuthenticatedUser {
             user_id,
             email: claims.email,
             display_name: claims.display_name,
+            session_id,
             jti: claims.jti,
             roles,
             permissions,
