@@ -624,6 +624,34 @@ pub async fn sign_in(
     user_agent: Option<&str>,
     ip_address: Option<&str>,
 ) -> Result<ClientAuthResponse, AppError> {
+    sign_in_with_mfa(
+        db,
+        redis,
+        config,
+        environment_id,
+        authorized_party,
+        email,
+        password,
+        None,
+        user_agent,
+        ip_address,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn sign_in_with_mfa(
+    db: &PgPool,
+    redis: &RedisPool,
+    config: &AppConfig,
+    environment_id: EnvironmentId,
+    authorized_party: &str,
+    email: &str,
+    password: &str,
+    second_factor_code: Option<&str>,
+    user_agent: Option<&str>,
+    ip_address: Option<&str>,
+) -> Result<ClientAuthResponse, AppError> {
     let sign_in_started = std::time::Instant::now();
     let normalized = redis_ephemeral::normalize_email(email);
     let lockout_key = redis_keys::env_login_attempt_key(environment_id, &normalized);
@@ -703,6 +731,29 @@ pub async fn sign_in(
     if env.require_email_verification && !user.email_verified {
         return Err(AppError::Forbidden(
             "Email address must be verified before signing in".to_string(),
+        ));
+    }
+
+    let user_mfa_enabled =
+        crate::services::account_security::is_user_mfa_enabled(db, user.id).await?;
+    let mut amr = vec!["pwd".to_string()];
+    let mut acr = "aal1".to_string();
+
+    if user_mfa_enabled {
+        let Some(code) = second_factor_code.map(str::trim).filter(|c| !c.is_empty()) else {
+            return Err(AppError::SecondFactorRequired);
+        };
+        if !crate::services::account_security::verify_user_second_factor(db, config, user.id, code)
+            .await?
+        {
+            return Err(AppError::InvalidSecondFactor);
+        }
+        amr.push("mfa".to_string());
+        acr = "aal2".to_string();
+    } else if env.require_mfa {
+        return Err(AppError::Forbidden(
+            "Multi-factor authentication must be enabled on your account to sign in to this application"
+                .to_string(),
         ));
     }
 
@@ -791,7 +842,7 @@ pub async fn sign_in(
         Some(session.id.into_inner()),
         ip_address,
         user_agent,
-        serde_json::json!({ "amr": ["pwd"] }),
+        serde_json::json!({ "amr": amr }),
     )
     .await?;
 
@@ -810,8 +861,8 @@ pub async fn sign_in(
             active_organization_id: session.active_organization_id,
             roles: roles.clone(),
             permissions: permissions.clone(),
-            amr: vec!["pwd".to_string()],
-            acr: "aal1".to_string(),
+            amr,
+            acr,
             version: membership.version,
             ttl_secs: env.access_token_ttl_secs as i64,
         },
