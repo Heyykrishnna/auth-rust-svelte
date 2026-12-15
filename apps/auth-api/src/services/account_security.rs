@@ -6,6 +6,7 @@ use sqlx::PgPool;
 use std::net::IpAddr;
 use uuid::Uuid;
 
+use crate::config::AppConfig;
 use crate::errors::AppError;
 use crate::models::{
     AccountRecoveryStatus, BackupCodesResponse, BruteForceStatus, CredentialStuffingStatus,
@@ -16,6 +17,10 @@ use crate::models::{
 };
 use crate::repositories::account_security as sec_repo;
 use crate::services::password_hasher::verify_password_async;
+use crate::services::signing_keys::{decrypt_envelope, encrypt_envelope};
+
+const USER_TOTP_AAD_PURPOSE: &str = "user_totp_secret";
+const ENCRYPTED_TOTP_PREFIX: &str = "enc:v1:";
 
 const BASE32_ALPHABET: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -129,6 +134,40 @@ pub fn verify_totp_code(secret_base32: &str, code: &str, tolerance_steps: i64) -
     false
 }
 
+fn encrypt_totp_secret_for_storage(secret: &str, config: &AppConfig) -> Result<String, AppError> {
+    let encrypted = encrypt_envelope(
+        secret.as_bytes(),
+        &config.signing_key_kek,
+        &config.signing_key_kek_version,
+        USER_TOTP_AAD_PURPOSE,
+    )?;
+    let encoded =
+        base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, encrypted);
+    Ok(format!("{ENCRYPTED_TOTP_PREFIX}{encoded}"))
+}
+
+fn decrypt_totp_secret_from_storage(
+    stored: &str,
+    config: Option<&AppConfig>,
+) -> Result<String, AppError> {
+    let Some(rest) = stored.strip_prefix(ENCRYPTED_TOTP_PREFIX) else {
+        return Ok(stored.to_string());
+    };
+    let cfg = config.ok_or_else(|| {
+        AppError::Internal("AppConfig required to decrypt TOTP secret".to_string())
+    })?;
+    let bytes = base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, rest)
+        .map_err(|_| AppError::Internal("Corrupted encrypted TOTP secret".to_string()))?;
+    let plaintext = decrypt_envelope(
+        &bytes,
+        &cfg.signing_key_kek,
+        &cfg.signing_key_kek_version,
+        USER_TOTP_AAD_PURPOSE,
+    )?;
+    String::from_utf8(plaintext.to_vec())
+        .map_err(|_| AppError::Internal("Invalid UTF-8 in decrypted TOTP secret".to_string()))
+}
+
 pub async fn enroll_totp(
     db: &PgPool,
     user_id: Uuid,
@@ -140,17 +179,82 @@ pub async fn enroll_totp(
     Ok(TotpEnrollResponse { secret, qr_uri })
 }
 
+pub async fn enroll_totp_with_config(
+    db: &PgPool,
+    config: &AppConfig,
+    user_id: Uuid,
+    email: &str,
+) -> Result<TotpEnrollResponse, AppError> {
+    let secret = generate_totp_secret();
+    let stored = encrypt_totp_secret_for_storage(&secret, config)?;
+    sec_repo::upsert_totp_credential(db, user_id, &stored).await?;
+    let qr_uri = build_totp_uri(&secret, email, "Signet");
+    Ok(TotpEnrollResponse { secret, qr_uri })
+}
+
 pub async fn confirm_totp(db: &PgPool, user_id: Uuid, code: &str) -> Result<bool, AppError> {
+    confirm_totp_inner(db, None, user_id, code).await
+}
+
+pub async fn confirm_totp_with_config(
+    db: &PgPool,
+    config: &AppConfig,
+    user_id: Uuid,
+    code: &str,
+) -> Result<bool, AppError> {
+    confirm_totp_inner(db, Some(config), user_id, code).await
+}
+
+async fn confirm_totp_inner(
+    db: &PgPool,
+    config: Option<&AppConfig>,
+    user_id: Uuid,
+    code: &str,
+) -> Result<bool, AppError> {
     let cred = sec_repo::get_totp_credential(db, user_id)
         .await?
         .ok_or_else(|| AppError::Validation("No TOTP enrollment in progress".to_string()))?;
 
-    if !verify_totp_code(&cred.secret_base32, code, 1) {
+    let secret = decrypt_totp_secret_from_storage(&cred.secret_base32, config)?;
+    if !verify_totp_code(&secret, code, 1) {
         return Ok(false);
     }
 
     sec_repo::verify_totp_credential(db, user_id).await?;
     Ok(true)
+}
+
+pub async fn is_user_mfa_enabled(db: &PgPool, user_id: Uuid) -> Result<bool, AppError> {
+    let enabled = sqlx::query_scalar::<_, bool>(
+        "SELECT mfa_enabled FROM user_security_settings WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(enabled.unwrap_or(false))
+}
+
+pub async fn verify_user_second_factor(
+    db: &PgPool,
+    config: &AppConfig,
+    user_id: Uuid,
+    code: &str,
+) -> Result<bool, AppError> {
+    let trimmed = code.trim();
+    if trimmed.is_empty() {
+        return Ok(false);
+    }
+
+    if let Some(cred) = sec_repo::get_totp_credential(db, user_id).await? {
+        if cred.verified {
+            let secret = decrypt_totp_secret_from_storage(&cred.secret_base32, Some(config))?;
+            if verify_totp_code(&secret, trimmed, 1) {
+                return Ok(true);
+            }
+        }
+    }
+
+    verify_and_consume_backup_code(db, user_id, trimmed).await
 }
 
 pub async fn disable_totp(db: &PgPool, user_id: Uuid) -> Result<(), AppError> {
@@ -292,14 +396,14 @@ pub async fn create_step_up_token(
     let mut conn = redis
         .get()
         .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+        .map_err(|e| AppError::Redis(e.to_string()))?;
     redis::cmd("SETEX")
         .arg(&key)
         .arg(duration_secs)
         .arg("1")
         .query_async::<_, ()>(&mut conn)
         .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+        .map_err(|e| AppError::Redis(e.to_string()))?;
 
     Ok(token)
 }
@@ -316,7 +420,7 @@ pub async fn verify_step_up_token(
     let mut conn = redis
         .get()
         .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+        .map_err(|e| AppError::Redis(e.to_string()))?;
     let exists: bool = redis::cmd("EXISTS")
         .arg(&key)
         .query_async(&mut conn)
@@ -329,6 +433,26 @@ pub async fn verify_step_up_token(
 pub async fn authenticate_step_up(
     db: &PgPool,
     redis: &RedisPool,
+    user_id: Uuid,
+    req: StepUpChallengeRequest,
+) -> Result<StepUpTokenResponse, AppError> {
+    authenticate_step_up_inner(db, redis, None, user_id, req).await
+}
+
+pub async fn authenticate_step_up_with_config(
+    db: &PgPool,
+    redis: &RedisPool,
+    config: &AppConfig,
+    user_id: Uuid,
+    req: StepUpChallengeRequest,
+) -> Result<StepUpTokenResponse, AppError> {
+    authenticate_step_up_inner(db, redis, Some(config), user_id, req).await
+}
+
+async fn authenticate_step_up_inner(
+    db: &PgPool,
+    redis: &RedisPool,
+    config: Option<&AppConfig>,
     user_id: Uuid,
     req: StepUpChallengeRequest,
 ) -> Result<StepUpTokenResponse, AppError> {
@@ -353,8 +477,11 @@ pub async fn authenticate_step_up(
     if !verified {
         if let Some(ref totp) = req.totp_code {
             if let Some(cred) = sec_repo::get_totp_credential(db, user_id).await? {
-                if cred.verified && verify_totp_code(&cred.secret_base32, totp, 1) {
-                    verified = true;
+                if cred.verified {
+                    let secret = decrypt_totp_secret_from_storage(&cred.secret_base32, config)?;
+                    if verify_totp_code(&secret, totp, 1) {
+                        verified = true;
+                    }
                 }
             }
         }
@@ -586,6 +713,16 @@ pub fn analyze_ip_reputation(ip_str: &str) -> IpReputationResult {
         (10, "safe".to_string(), "residential_isp".to_string())
     };
 
+    let asn = if is_tor {
+        Some("Tor Exit Network".to_string())
+    } else if is_vpn {
+        Some("VPN / Proxy Transit".to_string())
+    } else if is_dc {
+        Some("Cloud Datacenter".to_string())
+    } else {
+        None
+    };
+
     IpReputationResult {
         ip: trimmed.to_string(),
         score,
@@ -594,9 +731,9 @@ pub fn analyze_ip_reputation(ip_str: &str) -> IpReputationResult {
         is_datacenter: is_dc,
         is_vpn_proxy: is_vpn,
         is_tor,
-        asn: Some("AS15169 Google Cloud / Internet Transit".to_string()),
-        country: Some("United States".to_string()),
-        city: Some("San Francisco".to_string()),
+        asn,
+        country: None,
+        city: None,
     }
 }
 
@@ -647,10 +784,19 @@ pub async fn get_brute_force_status(
 ) -> Result<BruteForceStatus, AppError> {
     let normalized = crate::repositories::redis_ephemeral::normalize_email(email);
     let key = format!("login_attempts:{}", normalized);
-    let mut conn = redis
-        .get()
-        .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let max_threshold = 5;
+
+    let Ok(mut conn) = redis.get().await else {
+        crate::services::metrics::record_redis_op("brute_force_status", 0.0, true);
+        return Ok(BruteForceStatus {
+            protected: true,
+            failed_attempts_past_24h: 0,
+            consecutive_failures: 0,
+            max_attempts_threshold: max_threshold,
+            is_locked: false,
+            lockout_expires_at: None,
+        });
+    };
 
     let count: Option<u32> = redis::cmd("GET")
         .arg(&key)
@@ -659,7 +805,6 @@ pub async fn get_brute_force_status(
         .ok();
 
     let attempts = count.unwrap_or(0);
-    let max_threshold = 5;
     let is_locked = attempts >= max_threshold;
 
     let ttl: i64 = redis::cmd("TTL")
@@ -835,8 +980,11 @@ pub async fn get_login_history(
         entries.push(LoginHistoryEntry {
             id: log.id,
             timestamp: log.created_at,
-            ip_address: log.ip_address,
-            location: Some("San Francisco, US".to_string()),
+            ip_address: log.ip_address.clone(),
+            location: log
+                .ip_address
+                .as_deref()
+                .and_then(|ip| analyze_ip_reputation(ip).country),
             device_name: Some(device_name),
             event: event_str,
             status,
