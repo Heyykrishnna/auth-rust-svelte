@@ -43,5 +43,8 @@ pub fn routes() -> Router<AppState> {
         .route("/recovery", get(h::get_recovery_status))
         .route_layer(require_permission(Permission::ProfileRead));
 
-    Router::new().merge(sensitive_ops).merge(general_security)
+    Router::new()
+        .merge(sensitive_ops)
+        .merge(general_security)
+        .route_layer(require_permission(Permission::ProfileRead))
 }
