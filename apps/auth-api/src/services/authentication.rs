@@ -41,11 +41,11 @@ pub async fn initiate_registration(
 ) -> Result<String, AppError> {
     let normalized = redis_ephemeral::normalize_email(&email);
     let existing = user_repo::find_user_by_email(ctx.db, &normalized).await?;
-    if existing.is_some() {
-        return Err(AppError::EmailAlreadyExists);
-    }
 
     let password_hash = hash_password_async(password).await?;
+    if existing.is_some() {
+        return Ok(normalized);
+    }
 
     let code_str = generate_otp_code();
 
@@ -299,6 +299,17 @@ pub async fn login(
     user_agent: Option<String>,
     ip_address: Option<String>,
 ) -> Result<(UserProfile, TokenPair), AppError> {
+    login_with_mfa(ctx, email, password, None, user_agent, ip_address).await
+}
+
+pub async fn login_with_mfa(
+    ctx: AuthContext<'_>,
+    email: String,
+    password: String,
+    second_factor_code: Option<&str>,
+    user_agent: Option<String>,
+    ip_address: Option<String>,
+) -> Result<(UserProfile, TokenPair), AppError> {
     if let Err(err) =
         redis_ephemeral::check_login_attempts(ctx.redis, &email, ctx.config.login_max_attempts)
             .await
@@ -421,6 +432,28 @@ pub async fn login(
         return Err(AppError::Forbidden(
             "Account is suspended or inactive".to_string(),
         ));
+    }
+
+    if crate::services::account_security::is_user_mfa_enabled(ctx.db, user.id).await? {
+        let Some(code) = second_factor_code.map(str::trim).filter(|c| !c.is_empty()) else {
+            return Err(AppError::SecondFactorRequired);
+        };
+        if !crate::services::account_security::verify_user_second_factor(
+            ctx.db, ctx.config, user.id, code,
+        )
+        .await?
+        {
+            let _ = crate::services::audit::log_event(
+                ctx.db,
+                Some(user.id),
+                crate::models::AuditEvent::MfaFailed,
+                ip_address,
+                user_agent,
+                serde_json::json!({ "email": user.email }),
+            )
+            .await;
+            return Err(AppError::InvalidSecondFactor);
+        }
     }
 
     let _ = redis_ephemeral::clear_login_attempts(ctx.redis, &email).await;
@@ -732,7 +765,12 @@ pub async fn get_oidc_authorization_url(
     ctx: AuthContext<'_>,
     provider: &str,
 ) -> Result<String, AppError> {
-    match provider.to_lowercase().as_str() {
+    let normalized = provider.trim().to_lowercase();
+    let state = Uuid::new_v4().to_string();
+    let nonce = Uuid::new_v4().to_string();
+    let (code_verifier, code_challenge) = crate::services::social_oauth::generate_pkce_s256_pair();
+
+    let (authorization_url, redirect_uri) = match normalized.as_str() {
         "google" => {
             let client_id = ctx.config.google_client_id.as_deref().ok_or_else(|| {
                 AppError::OidcError("Google client ID not configured".to_string())
@@ -741,12 +779,15 @@ pub async fn get_oidc_authorization_url(
                 AppError::OidcError("Google redirect URI not configured".to_string())
             })?;
 
-            Ok(format!(
-                "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri={}&response_type=code&scope=openid+email+profile&state={}",
-                client_id,
+            let url = format!(
+                "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri={}&response_type=code&scope=openid%20email%20profile&state={}&nonce={}&code_challenge={}&code_challenge_method=S256",
+                urlencoding::encode(client_id),
                 urlencoding::encode(redirect_uri),
-                Uuid::new_v4()
-            ))
+                urlencoding::encode(&state),
+                urlencoding::encode(&nonce),
+                urlencoding::encode(&code_challenge),
+            );
+            (url, redirect_uri.to_string())
         }
         "github" => {
             let client_id = ctx.config.github_client_id.as_deref().ok_or_else(|| {
@@ -756,26 +797,178 @@ pub async fn get_oidc_authorization_url(
                 AppError::OidcError("GitHub redirect URI not configured".to_string())
             })?;
 
-            Ok(format!(
-                "https://github.com/login/oauth/authorize?client_id={}&redirect_uri={}&scope=user:email&state={}",
-                client_id,
+            let url = format!(
+                "https://github.com/login/oauth/authorize?client_id={}&redirect_uri={}&scope=read%3Auser%20user%3Aemail&state={}&code_challenge={}&code_challenge_method=S256",
+                urlencoding::encode(client_id),
                 urlencoding::encode(redirect_uri),
-                Uuid::new_v4()
-            ))
+                urlencoding::encode(&state),
+                urlencoding::encode(&code_challenge),
+            );
+            (url, redirect_uri.to_string())
         }
-        _ => Err(AppError::OidcError(format!(
-            "Unsupported provider: {provider}"
-        ))),
-    }
+        _ => {
+            return Err(AppError::OidcError(format!(
+                "Unsupported provider: {provider}"
+            )));
+        }
+    };
+
+    let state_hash = hash_token(&state);
+    redis_ephemeral::store_social_oauth_state(
+        ctx.redis,
+        &state_hash,
+        &redis_ephemeral::PendingSocialOAuthState {
+            provider: normalized,
+            code_verifier,
+            nonce,
+            redirect_uri,
+        },
+        600,
+    )
+    .await?;
+
+    Ok(authorization_url)
 }
 
 pub async fn handle_oidc_callback(
-    _ctx: AuthContext<'_>,
-    _provider: &str,
-    _code: String,
-    _state_param: String,
-) -> Result<(), AppError> {
-    Err(AppError::OidcError(
-        "OIDC code exchange requires provider credentials".to_string(),
-    ))
+    ctx: AuthContext<'_>,
+    provider: &str,
+    code: String,
+    state_param: String,
+    user_agent: Option<String>,
+    ip_address: Option<String>,
+) -> Result<(UserProfile, TokenPair), AppError> {
+    if code.trim().is_empty() || state_param.trim().is_empty() {
+        return Err(AppError::Validation(
+            "Both code and state parameters are required".to_string(),
+        ));
+    }
+
+    let normalized_provider = provider.trim().to_lowercase();
+    let state_hash = hash_token(state_param.trim());
+    let pending = redis_ephemeral::consume_social_oauth_state(ctx.redis, &state_hash)
+        .await?
+        .ok_or_else(|| {
+            AppError::InvalidToken("Invalid, expired, or replayed OAuth state".to_string())
+        })?;
+
+    if pending.provider != normalized_provider {
+        return Err(AppError::InvalidToken(
+            "OAuth state does not match callback provider".to_string(),
+        ));
+    }
+
+    let identity = crate::services::social_oauth::exchange_platform_oauth_code(
+        ctx.config,
+        &normalized_provider,
+        &code,
+        &pending.redirect_uri,
+        &pending.code_verifier,
+        &pending.nonce,
+    )
+    .await?;
+
+    if !identity.email_verified {
+        return Err(AppError::Forbidden(
+            "Provider email address must be verified before signing in".to_string(),
+        ));
+    }
+
+    let normalized_email = redis_ephemeral::normalize_email(&identity.email);
+    let mut tx = begin_tx(ctx.db).await?;
+
+    let user = if let Some(linked) = crate::repositories::global_identity::find_oauth_account(
+        &mut *tx,
+        &identity.provider,
+        &identity.provider_user_id,
+    )
+    .await?
+    {
+        user_repo::find_user_by_id(ctx.db, linked.user_id.into_inner())
+            .await?
+            .ok_or(AppError::UserNotFound)?
+    } else if let Some(existing_user) =
+        user_repo::find_user_by_email(ctx.db, &normalized_email).await?
+    {
+        if !existing_user.email_verified {
+            return Err(AppError::Forbidden(
+                "Existing account must verify its email before linking OAuth".to_string(),
+            ));
+        }
+        crate::repositories::global_identity::link_oauth_account(
+            &mut *tx,
+            crate::models::UserId::from_uuid(existing_user.id),
+            &identity.provider,
+            &identity.provider_user_id,
+            Some(&normalized_email),
+            identity.email_verified,
+        )
+        .await?;
+        existing_user
+    } else {
+        let mut new_user = User::new(normalized_email.clone(), identity.display_name, None);
+        new_user.email_verified = true;
+        new_user.avatar_url = identity.avatar_url;
+        let created = user_repo::create_user(&mut *tx, new_user).await?;
+        crate::repositories::authorization::assign_role_to_user(&mut *tx, created.id, "user")
+            .await?;
+        crate::repositories::global_identity::link_oauth_account(
+            &mut *tx,
+            crate::models::UserId::from_uuid(created.id),
+            &identity.provider,
+            &identity.provider_user_id,
+            Some(&normalized_email),
+            identity.email_verified,
+        )
+        .await?;
+        created
+    };
+
+    commit_tx(tx).await?;
+
+    if !user.is_active() {
+        return Err(AppError::Forbidden(
+            "Account is suspended or inactive".to_string(),
+        ));
+    }
+
+    let (roles, permissions) =
+        crate::services::authorization::resolve_user_roles_and_permissions(ctx.db, user.id).await?;
+    let session_id = Uuid::new_v4();
+    let tokens = issue_legacy_es256_token_pair(
+        ctx.db,
+        ctx.config,
+        user.id,
+        &user.email,
+        &user.display_name,
+        roles.into_iter().map(|r| r.to_string()).collect(),
+        permissions.into_iter().map(|p| p.to_string()).collect(),
+        session_id,
+    )
+    .await?;
+
+    session_service::create_session_with_id(
+        ctx.db,
+        ctx.redis,
+        session_id,
+        user.id,
+        &tokens.refresh_token,
+        ctx.config.refresh_token_duration(),
+        user_agent.clone(),
+        ip_address.clone(),
+        None,
+    )
+    .await?;
+
+    let _ = crate::services::audit::log_event(
+        ctx.db,
+        Some(user.id),
+        crate::models::AuditEvent::LoginSuccess,
+        ip_address,
+        user_agent,
+        serde_json::json!({ "email": user.email, "provider": identity.provider, "session_id": session_id }),
+    )
+    .await;
+
+    Ok((UserProfile::from(user), tokens))
 }
