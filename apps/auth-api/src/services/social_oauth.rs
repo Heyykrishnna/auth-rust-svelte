@@ -308,32 +308,15 @@ pub async fn handle_social_oauth_callback(
     let creds =
         resolve_provider_credentials(db, config, environment_id, &normalized_provider).await?;
 
-    let identity = match normalized_provider.as_str() {
-        "google" => {
-            exchange_google_code(
-                &creds,
-                code.trim(),
-                &stored.redirect_uri,
-                &stored.code_verifier,
-                &stored.nonce,
-            )
-            .await?
-        }
-        "github" => {
-            exchange_github_code(
-                &creds,
-                code.trim(),
-                &stored.redirect_uri,
-                &stored.code_verifier,
-            )
-            .await?
-        }
-        _ => {
-            return Err(AppError::Validation(format!(
-                "Unsupported provider: {normalized_provider}"
-            )));
-        }
-    };
+    let identity = exchange_provider_code_with_creds(
+        &normalized_provider,
+        &creds,
+        code.trim(),
+        &stored.redirect_uri,
+        &stored.code_verifier,
+        &stored.nonce,
+    )
+    .await?;
 
     complete_social_login_with_identity(
         db,
@@ -345,6 +328,69 @@ pub async fn handle_social_oauth_callback(
         ip_address,
     )
     .await
+}
+
+pub async fn exchange_platform_oauth_code(
+    config: &AppConfig,
+    provider: &str,
+    code: &str,
+    redirect_uri: &str,
+    code_verifier: &str,
+    nonce: &str,
+) -> Result<VerifiedSocialIdentity, AppError> {
+    let normalized = provider.trim().to_lowercase();
+    let creds = match normalized.as_str() {
+        "google" => ResolvedOAuthProviderCredentials {
+            client_id: config.google_client_id.clone().ok_or_else(|| {
+                AppError::OidcError("Google client ID not configured".to_string())
+            })?,
+            client_secret: config.google_client_secret.clone().ok_or_else(|| {
+                AppError::OidcError("Google client secret not configured".to_string())
+            })?,
+            default_redirect_uri: config.google_redirect_uri.clone(),
+        },
+        "github" => ResolvedOAuthProviderCredentials {
+            client_id: config.github_client_id.clone().ok_or_else(|| {
+                AppError::OidcError("GitHub client ID not configured".to_string())
+            })?,
+            client_secret: config.github_client_secret.clone().ok_or_else(|| {
+                AppError::OidcError("GitHub client secret not configured".to_string())
+            })?,
+            default_redirect_uri: config.github_redirect_uri.clone(),
+        },
+        _ => {
+            return Err(AppError::OidcError(format!(
+                "Unsupported provider: {normalized}"
+            )));
+        }
+    };
+
+    exchange_provider_code_with_creds(
+        &normalized,
+        &creds,
+        code.trim(),
+        redirect_uri,
+        code_verifier,
+        nonce,
+    )
+    .await
+}
+
+async fn exchange_provider_code_with_creds(
+    normalized_provider: &str,
+    creds: &ResolvedOAuthProviderCredentials,
+    code: &str,
+    redirect_uri: &str,
+    code_verifier: &str,
+    nonce: &str,
+) -> Result<VerifiedSocialIdentity, AppError> {
+    match normalized_provider {
+        "google" => exchange_google_code(creds, code, redirect_uri, code_verifier, nonce).await,
+        "github" => exchange_github_code(creds, code, redirect_uri, code_verifier).await,
+        _ => Err(AppError::Validation(format!(
+            "Unsupported provider: {normalized_provider}"
+        ))),
+    }
 }
 
 pub fn validate_google_id_token_nonce(
