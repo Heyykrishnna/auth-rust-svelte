@@ -40,6 +40,8 @@ pub struct ClientEmailOnlyRequest {
 pub struct ClientSignInRequest {
     pub email: String,
     pub password: String,
+    #[serde(default)]
+    pub second_factor_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -97,12 +99,11 @@ fn extract_user_agent(headers: &HeaderMap) -> Option<String> {
         .map(|s| s.to_string())
 }
 
-fn extract_client_ip(headers: &HeaderMap) -> Option<String> {
-    headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.split(',').next())
-        .map(|s| s.trim().to_string())
+fn extract_client_ip(
+    headers: &HeaderMap,
+    resolved: Option<crate::middleware::rate_limit::ResolvedClientIp>,
+) -> Option<String> {
+    crate::middleware::rate_limit::extract_request_ip(headers, resolved)
 }
 
 pub async fn jwks_endpoint(
@@ -156,13 +157,14 @@ pub async fn client_sign_up(
 
 pub async fn client_verify_sign_up(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
     PublishableKeyTenant(tenant): PublishableKeyTenant,
     Json(body): Json<ClientVerifySignUpRequest>,
 ) -> Result<(StatusCode, Json<ClientAuthResponse>), AppError> {
     let azp = extract_publishable_key_str(&headers);
     let ua = extract_user_agent(&headers);
-    let ip = extract_client_ip(&headers);
+    let ip = extract_client_ip(&headers, resolved.map(|axum::extract::Extension(r)| r));
 
     let res = client_auth::verify_sign_up_otp(
         &state.db,
@@ -196,15 +198,16 @@ pub async fn client_resend_sign_up_otp(
 
 pub async fn client_sign_in(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
     PublishableKeyTenant(tenant): PublishableKeyTenant,
     Json(body): Json<ClientSignInRequest>,
 ) -> Result<Json<ClientAuthResponse>, AppError> {
     let azp = extract_publishable_key_str(&headers);
     let ua = extract_user_agent(&headers);
-    let ip = extract_client_ip(&headers);
+    let ip = extract_client_ip(&headers, resolved.map(|axum::extract::Extension(r)| r));
 
-    let res = client_auth::sign_in(
+    let res = client_auth::sign_in_with_mfa(
         &state.db,
         &state.redis,
         &state.config,
@@ -212,6 +215,7 @@ pub async fn client_sign_in(
         azp,
         &body.email,
         &body.password,
+        body.second_factor_code.as_deref(),
         ua.as_deref(),
         ip.as_deref(),
     )
@@ -222,13 +226,14 @@ pub async fn client_sign_in(
 
 pub async fn client_refresh(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
     PublishableKeyTenant(tenant): PublishableKeyTenant,
     Json(body): Json<ClientRefreshRequest>,
 ) -> Result<Json<ClientTokenRefreshResponse>, AppError> {
     let azp = extract_publishable_key_str(&headers);
     let ua = extract_user_agent(&headers);
-    let ip = extract_client_ip(&headers);
+    let ip = extract_client_ip(&headers, resolved.map(|axum::extract::Extension(r)| r));
 
     let res = client_auth::refresh_tokens(
         &state.db,
@@ -364,6 +369,7 @@ pub async fn client_oauth_start(
 
 pub async fn client_oauth_callback(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     headers: HeaderMap,
     PublishableKeyTenant(tenant): PublishableKeyTenant,
     Path(provider): Path<String>,
@@ -371,7 +377,7 @@ pub async fn client_oauth_callback(
 ) -> Result<Json<ClientAuthResponse>, AppError> {
     let azp = extract_publishable_key_str(&headers);
     let ua = extract_user_agent(&headers);
-    let ip = extract_client_ip(&headers);
+    let ip = extract_client_ip(&headers, resolved.map(|axum::extract::Extension(r)| r));
 
     let res = social_oauth::handle_social_oauth_callback(
         &state.db,
