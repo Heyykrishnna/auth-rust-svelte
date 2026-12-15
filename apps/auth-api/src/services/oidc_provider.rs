@@ -925,11 +925,30 @@ pub async fn get_portal_transaction_context(
 pub async fn portal_login_for_transaction(
     db: &PgPool,
     redis: &RedisPool,
-    _config: &AppConfig,
+    config: &AppConfig,
     tx_id: Uuid,
     csrf_token: &str,
     email: &str,
     password: &str,
+    user_agent: Option<&str>,
+    ip_address: Option<&str>,
+) -> Result<(PortalInteractionOutcome, String), AppError> {
+    portal_login_with_mfa(
+        db, redis, config, tx_id, csrf_token, email, password, None, user_agent, ip_address,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn portal_login_with_mfa(
+    db: &PgPool,
+    redis: &RedisPool,
+    config: &AppConfig,
+    tx_id: Uuid,
+    csrf_token: &str,
+    email: &str,
+    password: &str,
+    second_factor_code: Option<&str>,
     user_agent: Option<&str>,
     ip_address: Option<&str>,
 ) -> Result<(PortalInteractionOutcome, String), AppError> {
@@ -1005,6 +1024,29 @@ pub async fn portal_login_for_transaction(
         ));
     }
 
+    let user_mfa_enabled =
+        crate::services::account_security::is_user_mfa_enabled(db, user.id).await?;
+    let mut amr = vec!["pwd".to_string()];
+    let mut acr = "aal1".to_string();
+
+    if user_mfa_enabled {
+        let Some(code) = second_factor_code.map(str::trim).filter(|c| !c.is_empty()) else {
+            return Err(AppError::SecondFactorRequired);
+        };
+        if !crate::services::account_security::verify_user_second_factor(db, config, user.id, code)
+            .await?
+        {
+            return Err(AppError::InvalidSecondFactor);
+        }
+        amr.push("mfa".to_string());
+        acr = "aal2".to_string();
+    } else if env.require_mfa {
+        return Err(AppError::Forbidden(
+            "Multi-factor authentication must be enabled on your account to sign in to this application"
+                .to_string(),
+        ));
+    }
+
     let user_id = UserId::from_uuid(user.id);
     let raw_sso_token = generate_random_urlsafe(32);
     let sso_hash = hash_token(&raw_sso_token);
@@ -1013,8 +1055,8 @@ pub async fn portal_login_for_transaction(
         &mut *tx,
         user_id,
         &sso_hash,
-        &["pwd".to_string()],
-        "aal1",
+        &amr,
+        &acr,
         user_agent,
         ip_address,
         sso_expires,
@@ -1064,7 +1106,7 @@ pub async fn portal_login_for_transaction(
             Some(sso.id.into_inner()),
             ip_address,
             user_agent,
-            serde_json::json!({ "amr": ["pwd"] }),
+            serde_json::json!({ "amr": amr }),
         )
         .await?;
         commit_tx(tx).await?;
