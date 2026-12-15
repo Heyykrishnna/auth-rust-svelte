@@ -18,6 +18,9 @@ pub struct LoginRequest {
 
     #[validate(length(min = 1, message = "Password is required"))]
     pub password: String,
+
+    #[serde(default)]
+    pub second_factor_code: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -29,6 +32,7 @@ pub struct LoginResponse {
 
 pub async fn login(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     jar: CookieJar,
     headers: HeaderMap,
     Json(payload): Json<LoginRequest>,
@@ -42,11 +46,10 @@ pub async fn login(
         .and_then(|h| h.to_str().ok())
         .map(String::from);
 
-    let ip_address = headers
-        .get("x-forwarded-for")
-        .and_then(|h| h.to_str().ok())
-        .and_then(|s| s.split(',').next())
-        .map(|s| s.trim().to_string());
+    let ip_address = crate::middleware::rate_limit::extract_request_ip(
+        &headers,
+        resolved.map(|axum::extract::Extension(r)| r),
+    );
 
     let ctx = AuthContext {
         config: &state.config,
@@ -54,8 +57,15 @@ pub async fn login(
         redis: &state.redis,
     };
 
-    let (user, tokens) =
-        authentication::login(ctx, payload.email, payload.password, user_agent, ip_address).await?;
+    let (user, tokens) = authentication::login_with_mfa(
+        ctx,
+        payload.email,
+        payload.password,
+        payload.second_factor_code.as_deref(),
+        user_agent,
+        ip_address,
+    )
+    .await?;
 
     let jar = attach_auth_cookies(
         jar,
