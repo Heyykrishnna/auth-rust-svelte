@@ -87,13 +87,14 @@ pub async fn register(
         Json(RegisterInitiateResponse {
             status: "pending_verification".to_string(),
             email,
-            message: "Verification code sent to your email".to_string(),
+            message: "If this email is eligible, a verification code has been sent".to_string(),
         }),
     ))
 }
 
 pub async fn verify_register_otp(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     jar: CookieJar,
     headers: HeaderMap,
     Json(payload): Json<RegisterVerifyRequest>,
@@ -107,11 +108,10 @@ pub async fn verify_register_otp(
         .and_then(|h| h.to_str().ok())
         .map(String::from);
 
-    let ip_address = headers
-        .get("x-forwarded-for")
-        .and_then(|h| h.to_str().ok())
-        .and_then(|s| s.split(',').next())
-        .map(|s| s.trim().to_string());
+    let ip_address = crate::middleware::rate_limit::extract_request_ip(
+        &headers,
+        resolved.map(|axum::extract::Extension(r)| r),
+    );
 
     let ctx = AuthContext {
         config: &state.config,
