@@ -49,6 +49,8 @@ pub struct PortalLoginRequest {
     pub csrf_token: String,
     pub email: String,
     pub password: String,
+    #[serde(default)]
+    pub second_factor_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -340,14 +342,19 @@ pub async fn portal_get_transaction(
 
 pub async fn portal_login(
     State(state): State<AppState>,
+    resolved: Option<axum::extract::Extension<crate::middleware::rate_limit::ResolvedClientIp>>,
     jar: CookieJar,
     headers: HeaderMap,
     Path(tx_id): Path<Uuid>,
     Json(body): Json<PortalLoginRequest>,
 ) -> Result<(CookieJar, Json<PortalInteractionOutcome>), AppError> {
     let ua = extract_user_agent(&headers);
-    let ip = extract_client_ip(&headers);
-    let (outcome, raw_sso_token) = oidc_provider::portal_login_for_transaction(
+    let ip = crate::middleware::rate_limit::extract_request_ip(
+        &headers,
+        resolved.map(|axum::extract::Extension(r)| r),
+    )
+    .or_else(|| extract_client_ip(&headers));
+    let (outcome, raw_sso_token) = oidc_provider::portal_login_with_mfa(
         &state.db,
         &state.redis,
         &state.config,
@@ -355,6 +362,7 @@ pub async fn portal_login(
         &body.csrf_token,
         &body.email,
         &body.password,
+        body.second_factor_code.as_deref(),
         ua.as_deref(),
         ip.as_deref(),
     )
