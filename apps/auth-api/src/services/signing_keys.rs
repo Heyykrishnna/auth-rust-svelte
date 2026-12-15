@@ -214,11 +214,14 @@ pub async fn rotate_signing_key(
     .await?;
     commit_tx(tx).await?;
 
+    crate::services::tokens::invalidate_signing_key_cache();
     Ok(new_active)
 }
 
 pub async fn revoke_signing_key(db: &PgPool, kid: &str) -> Result<bool, AppError> {
-    key_repo::revoke_signing_key_by_kid(db, kid).await
+    let revoked = key_repo::revoke_signing_key_by_kid(db, kid).await?;
+    crate::services::tokens::invalidate_signing_key_kid(kid);
+    Ok(revoked)
 }
 
 pub fn decrypt_signing_key_pkcs8(
