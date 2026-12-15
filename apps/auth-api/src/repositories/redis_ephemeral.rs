@@ -20,6 +20,22 @@ pub struct VerificationCodeData {
     pub email: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PendingSocialOAuthState {
+    pub provider: String,
+    pub code_verifier: String,
+    pub nonce: String,
+    pub redirect_uri: String,
+}
+
+const CONSUME_GET_DEL_SCRIPT: &str = r#"
+local val = redis.call('GET', KEYS[1])
+if val then
+    redis.call('DEL', KEYS[1])
+end
+return val
+"#;
+
 pub fn normalize_email(email: &str) -> String {
     email.trim().to_lowercase()
 }
@@ -151,20 +167,14 @@ pub async fn consume_verification_code(
         .map_err(|e| AppError::Redis(e.to_string()))?;
 
     let key = redis_keys::global_verify_code_key(code.trim());
-    let val: Option<String> = redis::cmd("GET")
-        .arg(&key)
-        .query_async(&mut conn)
+    let val: Option<String> = redis::Script::new(CONSUME_GET_DEL_SCRIPT)
+        .key(&key)
+        .invoke_async(&mut conn)
         .await
         .map_err(|e| AppError::Redis(e.to_string()))?;
 
     match val {
         Some(json_str) => {
-            let _: () = redis::cmd("DEL")
-                .arg(&key)
-                .query_async(&mut conn)
-                .await
-                .map_err(|e| AppError::Redis(e.to_string()))?;
-
             let data = serde_json::from_str::<VerificationCodeData>(&json_str)
                 .map_err(|e| AppError::Internal(e.to_string()))?;
             Ok(Some(data))
@@ -208,20 +218,14 @@ pub async fn consume_password_reset_token(
         .map_err(|e| AppError::Redis(e.to_string()))?;
 
     let key = redis_keys::global_password_reset_key(token.trim());
-    let val: Option<String> = redis::cmd("GET")
-        .arg(&key)
-        .query_async(&mut conn)
+    let val: Option<String> = redis::Script::new(CONSUME_GET_DEL_SCRIPT)
+        .key(&key)
+        .invoke_async(&mut conn)
         .await
         .map_err(|e| AppError::Redis(e.to_string()))?;
 
     match val {
         Some(user_id_str) => {
-            let _: () = redis::cmd("DEL")
-                .arg(&key)
-                .query_async(&mut conn)
-                .await
-                .map_err(|e| AppError::Redis(e.to_string()))?;
-
             let user_id = Uuid::parse_str(&user_id_str).map_err(|_| {
                 AppError::InvalidToken("Malformed user ID in reset token".to_string())
             })?;
@@ -342,4 +346,50 @@ pub async fn update_pending_registration_attempts(
         store_pending_registration(pool, &registration, ttl_secs).await?;
     }
     Ok(attempts)
+}
+
+pub async fn store_social_oauth_state(
+    pool: &RedisPool,
+    state_hash: &str,
+    payload: &PendingSocialOAuthState,
+    ttl_secs: u64,
+) -> Result<(), AppError> {
+    let mut conn = pool
+        .get()
+        .await
+        .map_err(|e| AppError::Redis(e.to_string()))?;
+    let key = redis_keys::global_social_oauth_state_key(state_hash);
+    let value = serde_json::to_string(payload).map_err(|e| AppError::Internal(e.to_string()))?;
+    let _: () = redis::cmd("SETEX")
+        .arg(&key)
+        .arg(ttl_secs)
+        .arg(&value)
+        .query_async(&mut conn)
+        .await
+        .map_err(|e| AppError::Redis(e.to_string()))?;
+    Ok(())
+}
+
+pub async fn consume_social_oauth_state(
+    pool: &RedisPool,
+    state_hash: &str,
+) -> Result<Option<PendingSocialOAuthState>, AppError> {
+    let mut conn = pool
+        .get()
+        .await
+        .map_err(|e| AppError::Redis(e.to_string()))?;
+    let key = redis_keys::global_social_oauth_state_key(state_hash);
+    let val: Option<String> = redis::Script::new(CONSUME_GET_DEL_SCRIPT)
+        .key(&key)
+        .invoke_async(&mut conn)
+        .await
+        .map_err(|e| AppError::Redis(e.to_string()))?;
+    match val {
+        Some(json_str) => {
+            let data = serde_json::from_str::<PendingSocialOAuthState>(&json_str)
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+            Ok(Some(data))
+        }
+        None => Ok(None),
+    }
 }
