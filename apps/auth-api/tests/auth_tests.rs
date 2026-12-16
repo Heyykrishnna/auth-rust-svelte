@@ -576,6 +576,7 @@ fn test_authenticated_user_authorization_evaluation() {
         user_id: Uuid::new_v4(),
         email: "user@example.com".to_string(),
         display_name: "Regular User".to_string(),
+        session_id: None,
         jti: Uuid::new_v4().to_string(),
         roles: user_roles,
         permissions: user_perms,
@@ -650,6 +651,7 @@ fn test_idor_protection_ensure_user_or_admin() {
         user_id: user1_id,
         email: "user1@example.com".to_string(),
         display_name: "User 1".to_string(),
+        session_id: None,
         jti: Uuid::new_v4().to_string(),
         roles: regular_roles,
         permissions: HashSet::new(),
@@ -662,6 +664,7 @@ fn test_idor_protection_ensure_user_or_admin() {
         user_id: user1_id,
         email: "admin@example.com".to_string(),
         display_name: "Admin".to_string(),
+        session_id: None,
         jti: Uuid::new_v4().to_string(),
         roles: admin_roles,
         permissions: HashSet::new(),
@@ -728,6 +731,7 @@ async fn test_authorization_middleware_pipeline() {
         user_id: Uuid::new_v4(),
         email: "regular@example.com".to_string(),
         display_name: "Regular User".to_string(),
+        session_id: None,
         jti: Uuid::new_v4().to_string(),
         roles: {
             let mut s = HashSet::new();
@@ -771,6 +775,7 @@ async fn test_authorization_middleware_pipeline() {
         user_id: Uuid::new_v4(),
         email: "admin@example.com".to_string(),
         display_name: "Admin User".to_string(),
+        session_id: None,
         jti: Uuid::new_v4().to_string(),
         roles: {
             let mut s = HashSet::new();
