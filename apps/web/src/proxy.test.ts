@@ -1,0 +1,127 @@
+import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { proxy } from './proxy';
+
+describe('Next.js proxy middleware', () => {
+  const originalFetch = globalThis.fetch;
+  const originalInternalUrl = process.env.API_INTERNAL_URL;
+
+  beforeEach(() => {
+    process.env.API_INTERNAL_URL = 'http://auth-api:8080';
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    if (originalInternalUrl === undefined) {
+      delete process.env.API_INTERNAL_URL;
+    } else {
+      process.env.API_INTERNAL_URL = originalInternalUrl;
+    }
+  });
+
+  it('rewrites backend API prefixes to the internal Rust API URL', async () => {
+    for (const path of [
+      '/api/auth/login?next=%2Fdashboard',
+      '/v1/tokens/verify',
+      '/oauth2/authorize?client_id=pk_1',
+      '/.well-known/openid-configuration',
+      '/health'
+    ]) {
+      const request = new NextRequest(`http://localhost:3000${path}`);
+      const response = await proxy(request);
+      expect(response.headers.get('x-middleware-rewrite')).toBe(`http://auth-api:8080${path}`);
+    }
+  });
+
+  it('redirects unauthenticated requests on protected routes to /login', async () => {
+    for (const path of ['/dashboard', '/settings', '/admin']) {
+      const request = new NextRequest(`http://localhost:3000${path}`);
+      const response = await proxy(request);
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe(
+        `http://localhost:3000/login?redirect=${encodeURIComponent(path)}`
+      );
+    }
+  });
+
+  it('redirects authenticated non-admin users away from /admin', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      Response.json({
+        id: 'usr-1',
+        email: 'user@example.com',
+        display_name: 'Standard User',
+        avatar_url: null,
+        status: 'active',
+        email_verified: true,
+        roles: ['user'],
+        permissions: ['read:profile'],
+        created_at: '2026-01-01T00:00:00Z'
+      })
+    );
+
+    const request = new NextRequest('http://localhost:3000/admin', {
+      headers: { cookie: 'session_token=valid-access-token' }
+    });
+    const response = await proxy(request);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('http://localhost:3000/dashboard');
+  });
+
+  it('refreshes expired access tokens and attaches rotated HttpOnly cookies', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          access_token: 'new-access-token',
+          refresh_token: 'new-refresh-token',
+          token_type: 'Bearer',
+          expires_in: 900
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: 'usr-admin',
+          email: 'admin@example.com',
+          display_name: 'Admin User',
+          avatar_url: null,
+          status: 'active',
+          email_verified: true,
+          roles: ['admin'],
+          permissions: ['*'],
+          created_at: '2026-01-01T00:00:00Z'
+        })
+      );
+    globalThis.fetch = fetchMock;
+
+    const request = new NextRequest('http://localhost:3000/admin', {
+      headers: { cookie: 'session_token=expired-token; refresh_token=valid-refresh' }
+    });
+    const response = await proxy(request);
+
+    expect(response.status).toBe(200);
+    const setCookieHeader = response.headers.get('set-cookie') || '';
+    expect(setCookieHeader).toContain('session_token=new-access-token');
+    expect(setCookieHeader).toContain('refresh_token=new-refresh-token');
+    expect(response.headers.get('x-middleware-request-x-signet-refreshed-token')).toBe(
+      'new-access-token'
+    );
+  });
+
+  it('applies strict CSP and Referrer-Policy headers by route sensitivity', async () => {
+    const portalReq = new NextRequest('http://localhost:3000/portal/login?tx=tx_1');
+    const portalRes = await proxy(portalReq);
+    expect(portalRes.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(portalRes.headers.get('x-frame-options')).toBe('DENY');
+    expect(portalRes.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+
+    const recoveryReq = new NextRequest('http://localhost:3000/control/login/recovery');
+    const recoveryRes = await proxy(recoveryReq);
+    expect(recoveryRes.headers.get('referrer-policy')).toBe('no-referrer');
+
+    const publicReq = new NextRequest('http://localhost:3000/login');
+    const publicRes = await proxy(publicReq);
+    expect(publicRes.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+  });
+});
