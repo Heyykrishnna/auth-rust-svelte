@@ -88,7 +88,7 @@ anyhow = "1"
 
 webauthn-rs = { version = "0.5.5", features = ["danger-allow-state-serialisation"] }
 
-validator = { version = "0.20", features = ["derive"] }
+validator = { version = "0.21", features = ["derive"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
