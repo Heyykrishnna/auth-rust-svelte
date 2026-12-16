@@ -14,7 +14,7 @@ services:
   web:
     build:
       target: builder
-    command: npm run dev -- --host 0.0.0.0
+    command: npm run dev -- -H 0.0.0.0 -p 3000
     working_dir: /app/apps/web
     volumes:
       - ./apps/web:/app/apps/web
@@ -23,6 +23,8 @@ services:
       - /app/apps/web/node_modules
     environment:
       PUBLIC_API_BASE_URL: http://localhost:8080
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+      API_INTERNAL_URL: http://auth-api:8080
 
 volumes:
   cargo_registry:

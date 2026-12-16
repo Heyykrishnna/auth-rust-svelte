@@ -21,7 +21,7 @@ dev:
 dev-d:
 	docker compose -f docker-compose.yml -f docker-compose.override.yml up --build -d
 
-## dev-web: Start SvelteKit frontend locally
+## dev-web: Start Next.js frontend locally
 dev-web:
 	npm -w @secure-auth/web run dev
 
@@ -36,7 +36,7 @@ stop:
 ## clean: Stop containers and clean build artifacts
 clean:
 	docker compose down -v --remove-orphans
-	rm -rf apps/web/.svelte-kit apps/web/build
+	rm -rf apps/web/.next apps/web/out apps/web/build apps/web/next-env.d.ts
 	cd apps/auth-api && cargo clean
 
 ## build: Build Docker images for auth-api and web
@@ -69,7 +69,7 @@ lint-api:
 	cd apps/auth-api && cargo clippy -- -D warnings
 	cd apps/auth-api && cargo fmt --check
 
-## lint-web: Run svelte-check and eslint
+## lint-web: Run Next typegen/tsc and eslint
 lint-web:
 	npm run check
 	npm run lint

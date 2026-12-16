@@ -70,6 +70,8 @@ services:
       - .env
     environment:
       PUBLIC_API_BASE_URL: http://localhost:8080
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+      API_INTERNAL_URL: http://auth-api:8080
       PUBLIC_APP_NAME: SecureAuthPlatform
       ORIGIN: http://localhost:3000
     ports:

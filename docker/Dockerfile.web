@@ -18,24 +18,20 @@ RUN apk upgrade --no-cache
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-COPY packages ./packages
-COPY vendor/picomatch ./vendor/picomatch
-COPY apps/web/package.json ./apps/web/package.json
-RUN npm ci --omit=dev --ignore-scripts && \
-    npm cache clean --force && \
-    rm -rf /usr/local/lib/node_modules/npm /opt/yarn* /app/vendor && \
-    rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
-
-COPY --from=builder /app/apps/web/build ./build
-
 RUN addgroup -g 1001 -S appgroup && adduser -u 1001 -S appuser -G appgroup
+
+COPY --from=builder --chown=appuser:appgroup /app/apps/web/.next/standalone ./
+COPY --from=builder --chown=appuser:appgroup /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=appuser:appgroup /app/apps/web/public ./apps/web/public
+
 USER appuser
 
 EXPOSE 3000
 
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 ENV HOST=0.0.0.0
 
-CMD ["node", "build"]
+CMD ["node", "apps/web/server.js"]
