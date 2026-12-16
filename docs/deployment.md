@@ -28,7 +28,7 @@ This guide covers deploying `secure-auth-platform` across local development, Kub
 
 | Service | Port | Endpoint | Notes |
 |---------|------|----------|-------|
-| **Web Frontend** | 3000 | `http://localhost:3000` | SvelteKit dev server with HMR |
+| **Web Frontend** | 3000 | `http://localhost:3000` | Next.js dev server with Fast Refresh |
 | **Auth API** | 8080 | `http://localhost:8080` | Rust Axum with `cargo watch` |
 | **PostgreSQL** | 5432 | `localhost:5432` | `authdb` (user: `authuser`) |
 | **Redis** | 6379 | `localhost:6379` | Token families & rate limits |

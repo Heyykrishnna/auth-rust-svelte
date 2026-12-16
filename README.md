@@ -2,7 +2,7 @@
 
 Authentication infrastructure for every application.
 
-Signet is a multi-tenant authentication and identity platform built with Rust and SvelteKit. It gives independent applications a shared identity service while keeping their credentials, memberships, sessions, and development/production environments separate.
+Signet is a multi-tenant authentication and identity platform built with Rust and Next.js. It gives independent applications a shared identity service while keeping their credentials, memberships, sessions, and development/production environments separate.
 
 [![CI](https://github.com/Heyykrishnna/auth-rust-svelte/actions/workflows/ci.yml/badge.svg)](https://github.com/Heyykrishnna/auth-rust-svelte/actions/workflows/ci.yml)
 [![Security](https://github.com/Heyykrishnna/auth-rust-svelte/actions/workflows/security.yml/badge.svg)](https://github.com/Heyykrishnna/auth-rust-svelte/actions/workflows/security.yml)
@@ -53,7 +53,7 @@ A **User** is a global identity. An **Application User** links that identity to 
 ```text
 Browser / consuming application
     |
-    +-- SvelteKit web application
+    +-- Next.js 16 web application
     |     +-- Developer Control Plane
     |     +-- Hosted Auth Portal
     |
@@ -76,7 +76,7 @@ The API applies database migrations at startup. The webhook worker is a separate
 | Component      | Technology                                                     |
 | -------------- | -------------------------------------------------------------- |
 | Backend        | Rust 1.96+, Axum 0.7, Tokio, SQLx 0.9                          |
-| Frontend       | Svelte 5, SvelteKit 3, TypeScript 6, Vite 8                    |
+| Frontend       | React 19, Next.js 16, TypeScript 6, Tailwind CSS 4.3       |
 | Data services  | PostgreSQL 16 and Redis 7 in Compose and CI                    |
 | Testing        | Rust tests, Vitest 5, and Node security regressions            |
 | Packaging      | npm workspaces, Cargo, Docker/BuildKit, Alpine runtimes        |
@@ -187,7 +187,7 @@ The complete example is in [`.env.example`](.env.example); configuration parsing
 | `SIGNING_KEY_KEK`, `SIGNING_KEY_KEK_VERSION`                    | Encryption material and version for stored signing keys; the key requires at least 32 characters |
 | `AUTH_API_HOST`, `AUTH_API_PORT`                                | API bind address and port                                                                        |
 | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN`                | Browser origins and cookie policy                                                                |
-| `PUBLIC_API_BASE_URL`, `PORTAL_ORIGIN`, `ORIGIN`                | Browser API URL, hosted portal origin, and SvelteKit server origin                               |
+| `PUBLIC_API_BASE_URL`, `PORTAL_ORIGIN`, `ORIGIN`                | Browser API URL, hosted portal origin, and Next.js server origin                                 |
 | `GOOGLE_*`, `GITHUB_*`                                          | Optional upstream OAuth provider configuration                                                   |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Email delivery configuration                                                                     |
 | `WEBHOOK_WORKER_POLL_MS`, `WEBHOOK_WORKER_BATCH_SIZE`           | Webhook worker polling and batch limits                                                          |
@@ -321,7 +321,7 @@ Choose the deployment model appropriate to your environment. Configure real doma
 
 ```text
 apps/auth-api/          Rust API, webhook worker, migrations, and tests
-apps/web/               SvelteKit frontend and Vitest tests
+apps/web/               Next.js 16 App Router frontend and Vitest tests
 packages/shared-types/  Shared TypeScript interfaces and API contracts
 vendor/picomatch/       Reproducible private dependency security patch
 docker/                 Production and development container definitions

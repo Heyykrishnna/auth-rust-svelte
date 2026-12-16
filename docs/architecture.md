@@ -4,7 +4,7 @@
 
 `secure-auth-platform` is a multi-tenant **Identity Infrastructure Platform** combining Clerk-style developer ergonomics (publishable/secret keys, isolated dev/prod environments, drop-in TypeScript SDKs, organizations, webhooks, and self-service dashboard) with a standards-compliant **Central OpenID Connect (OIDC) Identity Provider** supporting cross-application Single Sign-On and deterministic 4-layer synchronization with consuming services.
 
-The system is designed as a **Modular Monolith** (`apps/auth-api` in Rust/Axum) paired with independently deployable supporting workers (`webhook_worker`), two clearly separated SvelteKit 5 web surfaces (**Hosted Auth Portal** and **Developer Control Plane Dashboard**), and runtime-agnostic TypeScript SDKs (`packages/*`).
+The system is designed as a **Modular Monolith** (`apps/auth-api` in Rust/Axum) paired with independently deployable supporting workers (`webhook_worker`), two clearly separated Next.js 16 web surfaces (**Hosted Auth Portal** and **Developer Control Plane Dashboard**), and runtime-agnostic TypeScript SDKs (`packages/*`).
 
 ```mermaid
 graph TD
@@ -52,7 +52,7 @@ See [ADR-006](./adr/0006-three-plane-api-and-versioning.md) for the formal decis
 
 ## 3. Frontend Surface Separation (`apps/web`)
 
-Although both surfaces initially share the SvelteKit 5 + Svelte 5 component library (`Button`, `Card`, `Input`, `Modal`, `Navbar`, `Toast`, `Badge`), they are architecturally isolated:
+Although both surfaces initially share the React 19 + Next.js component library (`Button`, `Card`, `Input`, `Modal`, `Navbar`, `Toast`, `Badge`), they are architecturally isolated:
 
 1. **Hosted Auth Portal (`accounts.<domain>` / `/portal/*`, `/oauth/*`):**
    - End-user sign-in, sign-up, OTP verification, password reset, first-time app consent ("Continue to Elysiar as..."), and personal SSO session management.
@@ -91,7 +91,7 @@ apps/auth-api/src/
 secure-auth-platform/
 ├── apps/
 │   ├── auth-api/          # Rust Axum Identity/OIDC/Backend/Control API + webhook_worker
-│   └── web/               # SvelteKit 5 Hosted Auth Portal + Developer Control Plane
+│   └── web/               # Next.js 16 Hosted Auth Portal + Developer Control Plane
 ├── packages/
 │   ├── shared-types/      # Canonical API DTOs, error envelopes, event contracts
 │   ├── core/              # (Phase 06) Runtime-agnostic WebCrypto SDK & webhook verifier
