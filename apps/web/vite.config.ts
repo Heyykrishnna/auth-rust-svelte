@@ -23,11 +23,7 @@ export default defineConfig({
 			},
 			adapter: adapter({ out: 'build', precompress: true }),
 			alias: {
-				$lib: 'src/lib',
-				$api: 'src/lib/api',
-				$auth: 'src/lib/auth',
-				$stores: 'src/lib/stores',
-				$components: 'src/lib/components'
+				$lib: 'src/lib'
 			}
 		})
 	],
