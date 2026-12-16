@@ -92,7 +92,7 @@ validator = { version = "0.20", features = ["derive"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
-axum-test = "14"
+axum-test = "21"
 
 [profile.release]
 opt-level = 3
