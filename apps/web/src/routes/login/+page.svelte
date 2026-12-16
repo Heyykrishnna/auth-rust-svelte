@@ -1,6 +1,7 @@
 <script lang="ts">
   import SelectionRow from '$lib/components/SelectionRow.svelte';
   import AuthSplitShell from "$lib/components/AuthSplitShell.svelte";
+  import OtpInput from "$lib/components/OtpInput.svelte";
   import { authApi } from "$lib/api/auth";
   import { setAuth, authStore } from "$lib/stores/auth.svelte";
   import { addToast } from "$lib/components/Toast.svelte";
@@ -17,6 +18,9 @@
   let password = $state("");
   let rememberMe = $state(true);
   let showPassword = $state(false);
+  let factorRequired = $state(false);
+  let usingBackup = $state(false);
+  let factorCode = $state("");
   let loading = $state(false);
   let errors = $state<{ email?: string; password?: string; form?: string }>({});
 
@@ -27,6 +31,8 @@
       errors.email = "Invalid email address";
     if (!password) errors.password = "Password is required";
     else if (password.length < 8) errors.password = "Minimum 8 characters";
+    if (factorRequired && !factorCode.trim())
+      errors.form = "Enter your authenticator or backup code to continue";
     return Object.keys(errors).length === 0;
   }
 
@@ -36,12 +42,26 @@
 
     loading = true;
     try {
-      const session = await authApi.login({ email: email.trim(), password });
+      const session = await authApi.login({
+        email: email.trim(),
+        password,
+        ...(factorRequired ? { second_factor_code: factorCode.trim() } : {}),
+      });
       setAuth(session.user);
       addToast("Signed in successfully", "success");
       goto("/dashboard");
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (
+        err instanceof ApiError &&
+        (err.code === "SECOND_FACTOR_REQUIRED" ||
+          err.code === "INVALID_SECOND_FACTOR")
+      ) {
+        factorRequired = true;
+        factorCode = "";
+        if (err.code === "INVALID_SECOND_FACTOR") {
+          errors.form = err.message;
+        }
+      } else if (err instanceof ApiError) {
         errors.form =
           err.status === 401 ? "Invalid email or password" : err.message;
       } else {
@@ -160,6 +180,43 @@
         >
       {/if}
     </div>
+
+    {#if factorRequired}
+      <div class="editorial-field">
+        <label class="editorial-label" for="login-mfa">
+          {usingBackup ? "Backup recovery code *" : "Authenticator code *"}
+        </label>
+        {#if usingBackup}
+          <input
+            id="login-mfa"
+            type="text"
+            class="editorial-input font-mono"
+            bind:value={factorCode}
+            placeholder="XXXX-XXXX"
+            autocomplete="one-time-code"
+            required
+          />
+        {:else}
+          <OtpInput
+            bind:value={factorCode}
+            disabled={loading}
+            oncomplete={(c) => (factorCode = c)}
+          />
+        {/if}
+        <button
+          type="button"
+          class="text-left text-xs text-zinc-400 hover:text-white bg-transparent border-0 p-0 cursor-pointer"
+          onclick={() => {
+            usingBackup = !usingBackup;
+            factorCode = "";
+          }}
+        >
+          {usingBackup
+            ? "Use 6-digit authenticator code instead"
+            : "Use a single-use backup code instead"}
+        </button>
+      </div>
+    {/if}
 
     <div class="editorial-meta-row">
       <SelectionRow label="Remember me" bind:checked={rememberMe} />
