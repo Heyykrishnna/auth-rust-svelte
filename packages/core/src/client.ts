@@ -135,7 +135,11 @@ export interface AuthClient {
 	}>;
 	signInWithRedirect(options?: RedirectSignInOptions): Promise<string>;
 	handleRedirectCallback(callbackUrlOrParams: string | URLSearchParams): Promise<OidcTokenResponse>;
-	signInWithPassword(input: { email: string; password: string }): Promise<ClientAuthResponse>;
+	signInWithPassword(input: {
+		email: string;
+		password: string;
+		secondFactorCode?: string;
+	}): Promise<ClientAuthResponse>;
 	signUp(input: {
 		email: string;
 		password: string;
@@ -368,11 +372,16 @@ export function createAuthClient(config: AuthClientConfig): AuthClient {
 	async function signInWithPassword(input: {
 		email: string;
 		password: string;
+		secondFactorCode?: string;
 	}): Promise<ClientAuthResponse> {
 		const res = await fetchWithPolicy(fetchImpl, `${baseUrl}/v1/client/auth/sign-in`, {
 			method: 'POST',
 			headers: baseHeaders(false),
-			body: JSON.stringify(input),
+			body: JSON.stringify({
+				email: input.email,
+				password: input.password,
+				...(input.secondFactorCode ? { second_factor_code: input.secondFactorCode } : {})
+			}),
 			timeoutMs,
 			idempotent: false
 		});
