@@ -21,7 +21,7 @@ Every non-2xx HTTP response across all planes uses the following JSON shape:
 }
 ```
 
-- `error.code`: Stable machine-readable `SCREAMING_SNAKE_CASE` code (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_NOT_FOUND`, `USER_NOT_FOUND`, `EMAIL_ALREADY_EXISTS`, `CSRF_TOKEN_INVALID`, `TOO_MANY_REQUESTS`, `OIDC_ERROR`, `DATABASE_ERROR`, `CACHE_ERROR`, `INTERNAL_ERROR`).
+- `error.code`: Stable machine-readable `SCREAMING_SNAKE_CASE` code (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `SECOND_FACTOR_REQUIRED`, `INVALID_SECOND_FACTOR`, `STEP_UP_REQUIRED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_NOT_FOUND`, `USER_NOT_FOUND`, `EMAIL_ALREADY_EXISTS`, `CSRF_TOKEN_INVALID`, `TOO_MANY_REQUESTS`, `OIDC_ERROR`, `DATABASE_ERROR`, `CACHE_ERROR`, `INTERNAL_ERROR`).
 - `error.message`: Safe user-facing summary (never includes stack traces, SQL errors, or secret material).
 - `error.request_id`: Correlation ID matching the `x-request-id` response header when available.
 - `error.details`: Optional structured validation/field metadata (omitted when `null`).
@@ -74,7 +74,7 @@ Requires `X-Publishable-Key: pk_test_* | pk_live_*` (or environment-bound host r
 | `POST` | `/v1/client/auth/sign-up` | `pk_*` | Initiate registration (sends verification OTP) |
 | `POST` | `/v1/client/auth/sign-up/verify` | `pk_*` | Verify OTP, create identity/membership/session |
 | `POST` | `/v1/client/auth/sign-up/resend-otp` | `pk_*` | Rate-limited OTP resend |
-| `POST` | `/v1/client/auth/sign-in` | `pk_*` | Email/password sign-in (app-local or Hosted Portal) |
+| `POST` | `/v1/client/auth/sign-in` | `pk_*` | Email/password sign-in with optional `second_factor_code` (app-local or Hosted Portal) |
 | `POST` | `/v1/client/auth/refresh` | `pk_*` + refresh token | Rotate refresh token & mint fresh access JWT |
 | `POST` | `/v1/client/auth/sign-out` | `pk_*` + access/refresh | Revoke current `app_session` |
 | `POST` | `/v1/client/auth/password/forgot` | `pk_*` | Initiate password reset |
