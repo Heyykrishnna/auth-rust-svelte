@@ -67,7 +67,7 @@ export const portalApi = {
 
 	login: (
 		txId: string,
-		payload: { csrf_token: string; email: string; password: string },
+		payload: { csrf_token: string; email: string; password: string; second_factor_code?: string },
 		options?: RequestOptions
 	) =>
 		apiClient.post<PortalInteractionOutcome>(
