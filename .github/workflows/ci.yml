@@ -133,6 +133,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
+          pull: true
+          no-cache-filters: runtime
           file: ${{ matrix.dockerfile }}
           push: false
           load: true
@@ -154,6 +156,15 @@ jobs:
       - name: Verify web runtime entry point
         if: matrix.image == 'web'
         run: |
+          docker run --rm --entrypoint /bin/sh web:ci-check -ec '
+            command -v node
+            for bin in npm yarn corepack; do
+              if command -v "$bin"; then
+                echo "Unexpected package manager in the web runtime: $bin" >&2
+                exit 1
+              fi
+            done
+          '
           docker run --detach --name web-smoke -p 127.0.0.1:3000:3000 web:ci-check
           trap 'docker logs web-smoke; docker rm --force web-smoke' EXIT
           curl --fail --max-time 5 --retry 15 --retry-all-errors --retry-max-time 60 --retry-delay 1 http://127.0.0.1:3000/login > /dev/null
@@ -184,6 +195,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
+          pull: true
+          no-cache-filters: runtime
           file: docker/Dockerfile.api
           push: true
           cache-from: type=gha,scope=auth-api
@@ -192,6 +205,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
+          pull: true
+          no-cache-filters: runtime
           file: docker/Dockerfile.web
           push: true
           cache-from: type=gha,scope=web

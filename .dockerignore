@@ -6,6 +6,7 @@ skills
 node_modules
 **/node_modules
 **/target
+**/.next
 **/.svelte-kit
 **/build
 **/dist

@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24-alpine3.25 AS builder
 
 WORKDIR /app
 
@@ -12,9 +12,11 @@ RUN npm ci --ignore-scripts
 COPY apps/web ./apps/web
 RUN npm run build
 
-FROM node:24-alpine AS runtime
+FROM alpine:3.25 AS runtime
 
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++
+
+COPY --from=builder /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app
 

@@ -1,6 +1,6 @@
 FROM rust:1.96.0-alpine AS builder
 
-RUN apk add --no-cache musl-dev pkgconf openssl-dev openssl-libs-static
+RUN apk add --no-cache musl-dev pkgconf 'openssl-dev>=3.5.10-r0' openssl-libs-static
 
 ENV OPENSSL_STATIC=1
 
