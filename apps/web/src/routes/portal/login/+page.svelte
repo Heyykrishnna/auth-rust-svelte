@@ -3,6 +3,8 @@
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import AuthSplitShell from "$lib/components/AuthSplitShell.svelte";
+  import OtpInput from "$lib/components/OtpInput.svelte";
+  import { ApiError } from "$lib/api/client";
   import { portalApi, type PortalTransactionContext } from "$lib/api/portal";
   import { resolvePortalBrandTheme } from "$lib/portal/state";
 
@@ -10,6 +12,8 @@
   let loading = $state(true);
   let submitting = $state(false);
   let showPassword = $state(false);
+  let factorRequired = $state(false);
+  let factorCode = $state("");
   let errorMessage = $state("");
   let email = $state("");
   let password = $state("");
@@ -49,6 +53,7 @@
         csrf_token: txContext.csrf_token,
         email,
         password,
+        ...(factorRequired ? { second_factor_code: factorCode.trim() } : {}),
       });
       if (res.action === "consent") {
         await goto(`/portal/consent?tx=${encodeURIComponent(txContext.tx_id)}`);
@@ -56,7 +61,19 @@
         window.location.href = res.redirect_url;
       }
     } catch (err) {
-      errorMessage = err instanceof Error ? err.message : "Sign-in failed.";
+      if (
+        err instanceof ApiError &&
+        (err.code === "SECOND_FACTOR_REQUIRED" ||
+          err.code === "INVALID_SECOND_FACTOR")
+      ) {
+        factorRequired = true;
+        factorCode = "";
+        if (err.code === "INVALID_SECOND_FACTOR") {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : "Sign-in failed.";
+      }
     } finally {
       submitting = false;
     }
@@ -140,6 +157,19 @@
           </button>
         </div>
       </div>
+
+      {#if factorRequired}
+        <div class="editorial-field">
+          <label class="editorial-label" for="portal-mfa">
+            Authenticator or backup code *
+          </label>
+          <OtpInput
+            bind:value={factorCode}
+            disabled={submitting}
+            oncomplete={(c) => (factorCode = c)}
+          />
+        </div>
+      {/if}
 
       <div class="editorial-meta-row">
         <a href="/portal/logout" class="editorial-quiet-link"
