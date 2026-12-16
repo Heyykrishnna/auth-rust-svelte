@@ -84,6 +84,7 @@ export interface ResendOtpRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+  second_factor_code?: string;
 }
 
 export interface RefreshRequest {
