@@ -3,7 +3,16 @@ auth_enabled: false
 server:
   http_listen_port: 3100
 
+common:
+  replication_factor: 1
+  ring:
+    instance_addr: 127.0.0.1
+    kvstore:
+      store: inmemory
+
 ingester:
+  wal:
+    dir: /loki/wal
   chunk_idle_period: 3m
   max_chunk_age: 1h
 
