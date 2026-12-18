@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::middleware::{SecretKeyAuth, TenantContext, TenantSource};
 use auth_api::models::{
     AppSessionId, AppUserId, ApplicationId, EnvironmentId, EnvironmentKind, OrganizationId, UserId,
@@ -279,6 +282,7 @@ mod live_phase10_red_team_suite {
             .connect(&db_url)
             .await
             .unwrap();
+        crate::database_guard::require_test_database(&pool).await;
         sqlx::migrate!("./migrations").run(&pool).await.unwrap();
         sqlx::query("DELETE FROM signing_keys")
             .execute(&pool)
