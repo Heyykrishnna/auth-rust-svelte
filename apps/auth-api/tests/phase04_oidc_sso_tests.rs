@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::models::EnrollmentPolicy;
 use auth_api::services::oidc_provider::{
     evaluate_sso_policy, verify_pkce_s256, SsoPolicyDecision, SsoPolicyInput,
@@ -158,6 +161,7 @@ mod live_postgres_phase04_tests {
             .connect(&db_url)
             .await
             .expect("connect to PostgreSQL");
+        crate::database_guard::require_test_database(&db).await;
 
         sqlx::migrate!("./migrations")
             .run(&db)
