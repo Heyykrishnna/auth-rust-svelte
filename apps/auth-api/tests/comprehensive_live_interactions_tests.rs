@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 #[cfg(test)]
 mod live_interactions {
     use axum::body::Body;
@@ -49,6 +52,7 @@ mod live_interactions {
             .connect(&db_url)
             .await
             .expect("connect to postgres");
+        crate::database_guard::require_test_database(&db).await;
 
         sqlx::migrate!("./migrations")
             .run(&db)
