@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::models::{AppSessionId, AppUserId, EnvironmentId, OrganizationId, UserId};
 use auth_api::services::signing_keys::{
     decrypt_envelope, encrypt_envelope, generate_es256_keypair, EcPublicJwk,
@@ -250,6 +253,7 @@ mod live_postgres_phase03_tests {
             .connect(&db_url)
             .await
             .expect("connect to PostgreSQL");
+        crate::database_guard::require_test_database(&db).await;
 
         sqlx::migrate!("./migrations")
             .run(&db)
