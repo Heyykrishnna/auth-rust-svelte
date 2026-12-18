@@ -11,6 +11,11 @@ interface SessionResolution {
 }
 
 async function resolveRequestSession(request: NextRequest): Promise<SessionResolution> {
+  const { pathname } = request.nextUrl;
+  if (pathname === '/login' || pathname === '/register') {
+    return { user: null, refreshedTokens: null };
+  }
+
   const sessionToken = request.cookies.get('session_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;
   if (!sessionToken) {
