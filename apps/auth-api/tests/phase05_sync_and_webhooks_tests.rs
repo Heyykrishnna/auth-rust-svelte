@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use auth_api::models::EnvironmentKind;
@@ -317,6 +320,7 @@ mod live_postgres_phase05_tests {
             .connect(&db_url)
             .await
             .expect("connect to PostgreSQL");
+        crate::database_guard::require_test_database(&db).await;
 
         sqlx::migrate!("./migrations")
             .run(&db)
