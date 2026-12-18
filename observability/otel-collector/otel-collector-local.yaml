@@ -18,15 +18,12 @@ exporters:
 
   loki:
     endpoint: http://loki:3100/loki/api/v1/push
-    labels:
-      resource:
-        service.name: "service_name"
 
   prometheus:
     endpoint: 0.0.0.0:8889
 
-  logging:
-    verbosity: detailed
+  debug:
+    verbosity: basic
 
 service:
   pipelines:
@@ -41,4 +38,4 @@ service:
     logs:
       receivers:  [otlp]
       processors: [batch]
-      exporters:  [loki, logging]
+      exporters:  [loki, debug]
