@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::models::WorkspaceRole;
 use auth_api::services::control_ops::{
     can_manage_target_role, clamp_pagination, normalize_oauth_provider, workspace_role_allows,
@@ -109,6 +112,7 @@ mod live_phase07_control_plane_suite {
             .connect(&db_url)
             .await
             .expect("connect to postgres");
+        crate::database_guard::require_test_database(&db).await;
         sqlx::migrate!("./migrations")
             .run(&db)
             .await
