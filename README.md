@@ -121,7 +121,7 @@ Equivalent command:
 docker compose -f docker-compose.yml -f docker-compose.override.yml up --build
 ```
 
-The development override enables API and frontend hot reload. The first run compiles the Rust services and installs frontend dependencies, so it takes longer than subsequent starts.
+The development override enables API and frontend hot reload. The API health check allows 15 minutes for a cold Rust build. The web service starts as soon as the API is healthy. The one-time `tempo-storage` container prepares the trace volume and exits with status 0. The first run compiles the Rust services and installs frontend dependencies, so it takes longer than subsequent starts.
 
 ### 3. Check service health
 
@@ -130,7 +130,7 @@ curl --fail http://localhost:8080/health
 curl --fail http://localhost:8080/ready
 ```
 
-Open the [Developer Control Plane](http://localhost:3000/control/login) to create a developer account. In a workspace, use **Applications** to create or open an application, **Team** to manage access for registered developer accounts, and **Settings** to view the workspace ID or rename the workspace as an owner or admin. Hosted portal sign-in starts from an OIDC authorization transaction; opening the portal directly does not create one.
+Use [workspace sign-in](http://localhost:3000/control/login) or [create a workspace](http://localhost:3000/control/login?mode=signup). The legacy paths `/login` and `/register` lead to those same workspace forms. In a workspace, use **Applications** to create or open an application, **Team** to manage access for registered developer accounts, and **Settings** to view the workspace ID or rename the workspace as an owner or admin. To test customer registration and sign-in, start an OIDC authorization request from a connected application using `/oauth2/authorize` and its registered callback. Opening the hosted portal directly does not start a transaction.
 
 ### 4. Run the webhook worker when needed
 
