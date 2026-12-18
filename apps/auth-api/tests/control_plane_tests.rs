@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::models::EnvironmentKind;
 use auth_api::services::credentials::{
     constant_time_hash_eq, generate_publishable_key, generate_secret_key,
@@ -168,6 +171,7 @@ mod live_control_plane_http_suite {
             .connect(&db_url)
             .await
             .expect("connect to postgres");
+        crate::database_guard::require_test_database(&db).await;
 
         sqlx::migrate!("./migrations")
             .run(&db)
