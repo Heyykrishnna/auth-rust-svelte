@@ -44,6 +44,16 @@ describe('Next.js proxy middleware', () => {
     }
   });
 
+  it.each(['/login', '/register'])('keeps %s independent of customer sessions', async (path) => {
+    globalThis.fetch = vi.fn();
+    const request = new NextRequest(`http://localhost:3000${path}`, {
+      headers: { cookie: 'session_token=customer-session' }
+    });
+    const response = await proxy(request);
+    expect(response.headers.get('location')).toBeNull();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
   it('redirects authenticated non-admin users away from /admin', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       Response.json({
