@@ -3,6 +3,8 @@ services:
     build:
       target: development
     command: cargo watch -x run
+    healthcheck:
+      start_period: 15m
     volumes:
       - ./apps/auth-api:/app
       - cargo_registry:/usr/local/cargo/registry
