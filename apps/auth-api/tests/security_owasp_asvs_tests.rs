@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::{Duration, Instant};
 
@@ -632,6 +635,7 @@ mod live_phase10_key_compromise_drill {
             .connect(&db_url)
             .await
             .unwrap();
+        crate::database_guard::require_test_database(&pool).await;
         sqlx::migrate!("./migrations").run(&pool).await.unwrap();
         sqlx::query("DELETE FROM signing_keys")
             .execute(&pool)
