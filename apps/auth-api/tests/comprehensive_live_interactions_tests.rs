@@ -253,6 +253,34 @@ mod live_interactions {
     }
 
     #[tokio::test]
+    #[ignore = "requires TEST_DATABASE_URL and TEST_REDIS_URL"]
+    async fn readiness_rejects_mismatched_kek_without_replacing_the_key() {
+        use auth_api::services::signing_keys::ensure_active_signing_key;
+
+        let (app, mut state) = build_live_app(None).await;
+        let original = ensure_active_signing_key(&state.db, &state.config)
+            .await
+            .unwrap();
+        Arc::make_mut(&mut state.config).signing_key_kek = Uuid::new_v4().to_string();
+        let mismatched = build_router(state.clone());
+        let request = || {
+            Request::builder()
+                .uri("/ready")
+                .body(Body::empty())
+                .unwrap()
+        };
+        let response = send(&mismatched, request()).await;
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(json_body(response).await["checks"]["signing_key"], "error");
+        let after = ensure_active_signing_key(&state.db, &state.config)
+            .await
+            .unwrap();
+        assert_eq!(after.id, original.id);
+        assert_eq!(after.private_key_encrypted, original.private_key_encrypted);
+        assert_eq!(send(&app, request()).await.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
     #[ignore = "requires TEST_DATABASE_URL"]
     async fn live_jwks_etag_and_openid_discovery() {
         let (app, _) = build_live_app(None).await;
