@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::middleware::{
     tenant::{extract_publishable_key, extract_secret_key_bearer},
     TenantContext, TenantSource, PUBLISHABLE_KEY_HEADER,
@@ -163,6 +166,7 @@ mod postgres_isolation_suite {
             .connect(&url)
             .await
             .expect("connect to TEST_DATABASE_URL");
+        crate::database_guard::require_test_database(&pool).await;
 
         sqlx::migrate!("./migrations")
             .run(&pool)
@@ -318,6 +322,7 @@ mod postgres_isolation_suite {
             .connect(&url)
             .await
             .expect("connect small pool");
+        crate::database_guard::require_test_database(&small_pool).await;
 
         let mut tx_a = begin_rls_enforced_tenant_tx(&small_pool, env_a)
             .await
