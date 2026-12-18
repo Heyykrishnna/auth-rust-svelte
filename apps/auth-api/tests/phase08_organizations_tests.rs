@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use auth_api::services::identity_advanced::{
     can_remove_email_guard, can_unlink_oauth_provider_guard, generate_email_otp_code,
 };
@@ -149,6 +152,7 @@ mod live_phase08_organizations_suite {
             .connect(&db_url)
             .await
             .unwrap();
+        crate::database_guard::require_test_database(&pool).await;
         sqlx::migrate!("./migrations").run(&pool).await.unwrap();
 
         let suffix = Uuid::new_v4().to_string()[..8].to_string();
