@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 use std::collections::HashSet;
 use std::io;
 use std::path::Path;
@@ -266,6 +269,7 @@ mod live_phase09_analytics_isolation_suite {
             .connect(&db_url)
             .await
             .unwrap();
+        crate::database_guard::require_test_database(&pool).await;
         sqlx::migrate!("./migrations").run(&pool).await.unwrap();
 
         let suffix = Uuid::new_v4().to_string()[..8].to_string();
