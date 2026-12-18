@@ -1,3 +1,6 @@
+#[path = "support/database_guard.rs"]
+mod database_guard;
+
 mod support;
 
 use auth_api::middleware::rate_limit::{auth_rate_limit_layer, resolve_client_ip};
@@ -164,6 +167,7 @@ async fn redis_limits_and_otp_attempts_are_atomic_across_instances() {
         .connect(&database_url)
         .await
         .unwrap();
+    crate::database_guard::require_test_database(&database).await;
     let redis = RedisConfig::from_url(&redis_url)
         .create_pool(Some(Runtime::Tokio1))
         .unwrap();
@@ -232,6 +236,7 @@ async fn erasure_anonymizes_identity_and_retention_preserves_pending_events() {
         .connect(&database_url)
         .await
         .unwrap();
+    crate::database_guard::require_test_database(&database).await;
     sqlx::migrate!("./migrations").run(&database).await.unwrap();
     let id = Uuid::new_v4();
     let email = format!("erase-{id}@example.test");
@@ -263,4 +268,11 @@ async fn erasure_anonymizes_identity_and_retention_preserves_pending_events() {
     retention::purge_expired_records(&database, 90)
         .await
         .unwrap();
+}
+
+#[test]
+fn integration_tests_reject_application_databases() {
+    assert!(!database_guard::is_test_database("authdb"));
+    assert!(!database_guard::is_test_database("authdb_test_backup"));
+    assert!(database_guard::is_test_database("authdb_test"));
 }
