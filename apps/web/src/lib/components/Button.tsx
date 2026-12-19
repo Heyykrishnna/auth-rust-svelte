@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { MouseEventHandler, ReactNode } from 'react';
 
 interface ButtonProps {
-  variant?: 'primary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
@@ -32,19 +32,28 @@ export function Button({
   onClick,
   children
 }: ButtonProps) {
-  const variantClass = variant === 'danger' ? 'danger-button' : 'action-button';
-  const classes = `${variantClass} inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold no-underline select-none ${SIZES[size]} ${full ? 'w-full' : ''} ${className}`;
+  const variantClass = {
+    primary: 'action-button',
+    secondary:
+      'cursor-pointer border border-brand-border-hover bg-brand-surface-card text-brand-text-primary transition-[background-color,scale] duration-150 ease-out hover:bg-brand-surface-alt motion-safe:active:not-focus-visible:scale-97 disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
+    danger: 'danger-button'
+  }[variant];
+  const classes = `${variantClass} relative inline-flex items-center justify-center gap-2 rounded-md text-center font-semibold no-underline select-none ${SIZES[size]} ${full ? 'w-full' : ''} ${className}`;
   const unavailable = disabled || loading;
 
   const content = (
     <>
       {loading ? (
         <span
-          className="size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
+          className="absolute size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
           aria-hidden="true"
         />
       ) : null}
-      {children}
+      <span
+        className={`inline-flex min-w-0 items-center justify-center gap-2 ${loading ? 'opacity-0' : ''}`}
+      >
+        {children}
+      </span>
     </>
   );
 
