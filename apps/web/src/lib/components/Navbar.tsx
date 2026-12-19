@@ -18,7 +18,7 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const effectiveUser = auth.initialized ? auth.user : (initialUser ?? null);
-  const authenticated = effectiveUser !== null;
+  const authenticated = pathname !== '/' && effectiveUser !== null;
   const adminUser = isAdmin(effectiveUser);
 
   async function handleLogout() {
@@ -37,7 +37,7 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
   }
 
   function linkClass(active: boolean) {
-    return `text-sm font-medium px-3 py-1.5 rounded-md transition-colors border no-underline ${
+    return `text-xs sm:text-sm font-medium px-1.5 sm:px-3 py-1.5 rounded-md transition-colors border no-underline ${
       active
         ? 'text-brand-text-primary bg-brand-surface-raised border-brand-border-hover'
         : 'text-brand-text-muted hover:text-brand-text-primary hover:bg-brand-surface-raised border-transparent'
@@ -45,8 +45,8 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-brand-border bg-brand-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between px-6">
+    <header className="sticky top-0 z-50 border-b border-brand-border bg-brand-surface">
+      <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <Link
           href={authenticated ? '/dashboard' : '/'}
           className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-brand-text-primary no-underline"
@@ -55,7 +55,10 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
           <SignetLogo variant="light" height={24} />
         </Link>
 
-        <nav className="flex items-center gap-1.5" aria-label="Main Navigation">
+        <nav
+          className="order-last flex w-full flex-wrap items-center justify-center gap-1 md:order-none md:w-auto"
+          aria-label="Main Navigation"
+        >
           {authenticated ? (
             <>
               <Link href="/dashboard" className={linkClass(isActive('/dashboard'))}>
@@ -78,14 +81,8 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
               <Link href="/" className={linkClass(pathname === '/')}>
                 Overview
               </Link>
-              <Link href="/control" className={linkClass(isActive('/control'))}>
-                Control Plane
-              </Link>
-              <Link href="/login" className={linkClass(isActive('/login'))}>
+              <Link href="/control/login" className={linkClass(false)}>
                 Sign In
-              </Link>
-              <Link href="/register" className={linkClass(isActive('/register'))}>
-                Create Account
               </Link>
             </>
           )}
@@ -94,7 +91,7 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
         <div className="flex items-center gap-3">
           {authenticated && effectiveUser ? (
             <>
-              <div className="flex items-center gap-2.5 rounded-full border border-brand-border bg-brand-surface-card py-1 pr-2.5 pl-1">
+              <div className="flex items-center gap-2.5 rounded-md border border-brand-border bg-brand-surface-card py-1 pr-2.5 pl-1">
                 <div
                   className="flex size-7 items-center justify-center rounded-full bg-brand-lime font-heading text-xs font-bold text-brand-lime-ink select-none"
                   title={effectiveUser.email}
@@ -112,7 +109,7 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
               </div>
 
               <Button
-                variant="danger"
+                variant="secondary"
                 size="sm"
                 onClick={() => void handleLogout()}
                 loading={loggingOut}
@@ -122,8 +119,8 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
               </Button>
             </>
           ) : (
-            <Button size="sm" href="/control/login">
-              Console
+            <Button size="sm" href="/control">
+              Open workspace
             </Button>
           )}
         </div>
