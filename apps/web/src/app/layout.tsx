@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0c0c0e',
   viewportFit: 'cover'
 };
 
@@ -32,8 +33,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="en">
-      <body className="min-h-screen bg-brand-surface text-brand-text-primary antialiased">
-        <div className="app-bg" aria-hidden="true" />
+      <body className="min-h-dvh bg-brand-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-brand-text-primary antialiased">
         <AppShell initialUser={user}>{children}</AppShell>
       </body>
     </html>
