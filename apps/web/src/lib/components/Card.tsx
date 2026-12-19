@@ -19,13 +19,13 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`relative min-w-0 overflow-hidden task-surface rounded-xl border border-brand-border bg-brand-surface-card text-brand-text-primary ${className}`}
+      className={`relative min-w-0 overflow-hidden task-surface text-brand-text-primary ${className}`}
     >
       {title || subtitle || headerActions ? (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/60 px-5 py-4">
           <div className="min-w-0 flex-1">
             {title ? (
-              <h3 className="font-heading text-base font-bold tracking-tight text-white">
+              <h3 className="font-heading text-base font-semibold tracking-tight text-white">
                 {title}
               </h3>
             ) : null}
