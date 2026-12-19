@@ -90,7 +90,7 @@ export function ToastItem({
 
   return (
     <li
-      className="pointer-events-auto relative isolate min-w-0 panel-transition overflow-hidden rounded-xl border border-brand-border bg-[#181818] text-white shadow-2xl transition-all"
+      className="pointer-events-auto relative isolate min-w-0 overflow-hidden rounded-xl border border-brand-border bg-[#181818] text-white shadow-2xl transition-[opacity,transform] transition-colors duration-200 ease-out motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -185,8 +185,8 @@ export function ToastItem({
       {duration > 0 ? (
         <div className="absolute inset-x-0 bottom-0 h-0.5 w-full bg-zinc-800">
           <div
-            className={`h-full ${style.bar} transition-all ease-linear`}
-            style={{ width: `${(remaining / duration) * 100}%` }}
+            className={`h-full ${style.bar} origin-left transition-transform duration-100 ease-linear`}
+            style={{ transform: `scaleX(${remaining / duration})` }}
           />
         </div>
       ) : null}
