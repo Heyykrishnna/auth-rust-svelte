@@ -68,12 +68,12 @@ function AuthCallbackContent() {
   }, [router, searchParams]);
 
   return (
-    <div className="flex min-h-[70vh] items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl border border-brand-border bg-brand-surface-card p-8 text-center shadow-2xl">
+    <div className="flex min-h-[70dvh] items-center justify-center p-6">
+      <div className="grid min-h-80 w-full max-w-md content-center task-surface p-8 text-center">
         {status === 'loading' ? (
           <>
             <div
-              className="mx-auto mb-6 size-12 animate-spin rounded-full border-4 border-brand-lime border-r-transparent"
+              className="mx-auto mb-6 size-12 rounded-full border-4 border-brand-lime border-r-transparent motion-safe:animate-spin"
               aria-hidden="true"
             />
             <h2 className="mb-2 font-heading text-xl font-bold text-brand-text-primary">
@@ -119,10 +119,10 @@ export default function AuthCallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[70vh] items-center justify-center p-6">
-          <div className="w-full max-w-md rounded-xl border border-brand-border bg-brand-surface-card p-8 text-center shadow-2xl">
+        <div className="flex min-h-[70dvh] items-center justify-center p-6">
+          <div className="grid min-h-80 w-full max-w-md content-center task-surface p-8 text-center">
             <div
-              className="mx-auto mb-6 size-12 animate-spin rounded-full border-4 border-brand-lime border-r-transparent"
+              className="mx-auto mb-6 size-12 rounded-full border-4 border-brand-lime border-r-transparent motion-safe:animate-spin"
               aria-hidden="true"
             />
             <h2 className="mb-2 font-heading text-xl font-bold text-brand-text-primary">
