@@ -162,7 +162,7 @@ export function Dropdown<Value extends string>({
           }
         }}
         onKeyDown={handleKeyDown}
-        className="inline-flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 text-left text-sm text-brand-text-primary transition-colors hover:border-brand-border-strong hover:bg-brand-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#296FF0] disabled:cursor-not-allowed disabled:opacity-50"
+        className="peer inline-flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 text-left text-sm text-brand-text-primary transition-colors hover:border-brand-border-strong hover:bg-brand-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="min-w-0 truncate">{options[selection]?.label ?? placeholder}</span>
         <svg
@@ -187,7 +187,7 @@ export function Dropdown<Value extends string>({
           id={id}
           role="listbox"
           aria-label={label}
-          className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-lg border border-brand-border-hover bg-brand-surface-raised p-1 text-brand-text-primary shadow-xl"
+          className="absolute start-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-lg border border-brand-border-hover bg-brand-surface-raised p-1 text-brand-text-primary shadow-xl duration-150 ease-out peer-focus-visible:transition-none motion-safe:transition-[opacity,transform] motion-safe:starting:-translate-y-1 motion-safe:starting:opacity-0"
         >
           {options.map((option, index) => (
             <button
@@ -205,7 +205,7 @@ export function Dropdown<Value extends string>({
               <span>{option.label}</span>
               {option.value === value ? (
                 <svg
-                  className="size-4 shrink-0 text-[#296FF0]"
+                  className="size-4 shrink-0 text-chart"
                   viewBox="0 0 16 16"
                   fill="none"
                   aria-hidden="true"
