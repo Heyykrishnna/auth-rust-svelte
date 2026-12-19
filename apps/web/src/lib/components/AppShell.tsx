@@ -23,16 +23,15 @@ export function AppShell({
 
   useEffect(() => {
     syncServerUser(initialUser);
-    void initAuth();
-  }, [initialUser]);
+    if (!isFullBleedRoute && pathname !== '/') void initAuth();
+  }, [initialUser, isFullBleedRoute, pathname]);
 
   return (
     <InitialAuthContext.Provider value={initialUser}>
-      <div className="app-bg" aria-hidden="true" />
       {isFullBleedRoute ? (
-        <div className="min-h-screen w-full">{children}</div>
+        <div className="min-h-dvh w-full">{children}</div>
       ) : (
-        <div className="relative z-10 flex min-h-screen flex-col">
+        <div className="relative z-10 flex min-h-dvh flex-col">
           <Navbar initialUser={initialUser} />
           <main className="flex flex-1 flex-col">{children}</main>
           <footer className="border-t border-brand-border bg-brand-surface px-6 py-5 text-center text-xs text-brand-text-subtle">
