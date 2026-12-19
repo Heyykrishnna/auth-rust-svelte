@@ -1,27 +1,39 @@
 @import 'tailwindcss';
 
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 @theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --font-display: Georgia, 'Times New Roman', serif;
+  --color-chart: #328cff;
   --font-heading: 'Manrope Variable', var(--font-sans);
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', monospace;
-  --color-brand-lime: #e6f18c;
-  --color-brand-lime-hover: #f0f9a8;
-  --color-brand-lime-soft: #eef6bd;
-  --color-brand-lime-ink: #11130d;
-  --color-brand-surface: #0c0d0b;
-  --color-brand-surface-card: #161814;
-  --color-brand-surface-raised: #1d201a;
-  --color-brand-surface-input: #121410;
-  --color-brand-surface-alt: #242820;
-  --color-brand-surface-glass: rgba(22, 24, 20, 0.76);
-  --color-brand-border: #252921;
-  --color-brand-border-hover: #373d31;
-  --color-brand-border-strong: #515a47;
-  --color-brand-border-focus: #373d31;
-  --color-brand-text-primary: #f3f5ee;
-  --color-brand-text-secondary: #9ba395;
-  --color-brand-text-muted: #687163;
-  --color-brand-text-subtle: #74796c;
+  --color-brand-lime: #f4f4f5;
+  --color-brand-lime-hover: #ffffff;
+  --color-brand-lime-soft: #e4e4e7;
+  --color-brand-lime-ink: #101012;
+  --color-brand-surface: #0c0c0e;
+  --color-brand-surface-card: #141416;
+  --color-brand-surface-raised: #1c1c20;
+  --color-brand-surface-input: #111114;
+  --color-brand-surface-alt: #27272c;
+  --color-brand-surface-glass: #141416;
+  --color-brand-border: #2b2b30;
+  --color-brand-border-hover: #404047;
+  --color-brand-border-strong: #60606c;
+  --color-brand-border-focus: #404047;
+  --color-brand-text-primary: #fafafa;
+  --color-brand-text-secondary: #b2b2bb;
+  --color-brand-text-muted: #9999a4;
+  --color-brand-text-subtle: #94949f;
   --color-brand-danger: #f43f5e;
   --color-brand-danger-soft: #3a141c;
   --color-brand-danger-border: #572327;
@@ -35,127 +47,55 @@
   --color-brand-warning-border: #4b3d18;
   --color-brand-warning-text: #fcd34d;
   --color-brand-info: #a3a89a;
-  --color-action: #296ff0;
+  --color-action: #2863da;
   --color-action-ink: #ffffff;
   --color-action-danger: #dc2626;
   --color-action-danger-hover: #b91c1c;
   --color-action-danger-focus: #fca5a5;
-  --color-action-hover: #1f60db;
+  --color-action-hover: #2154c0;
   --color-action-focus: #9cc3ff;
 }
 
 @utility action-button {
-  border: 1px solid rgb(255 255 255 / 40%);
-  background-color: var(--color-action);
-  color: var(--color-action-ink);
-  box-shadow:
-    0 3px 6px rgb(0 0 0 / 20%),
-    inset 0 0 6px 2px rgb(255 255 255 / 24%),
-    0 0 0 1px var(--color-action);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease;
-
-  &:hover:not(:disabled):not([aria-disabled='true']) {
-    background-color: var(--color-action-hover);
-    color: var(--color-action-ink);
+  @apply cursor-pointer border border-transparent bg-action text-action-ink transition-[opacity,background-color,scale] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55;
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled, [aria-disabled='true']):hover {
+      background-color: var(--color-action-hover);
+    }
   }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-action-focus);
-    outline-offset: 3px;
-  }
-
-  &:disabled,
-  &[aria-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 0.5;
+  &:active:not(:disabled, [aria-disabled='true'], :focus-visible) {
+    scale: 0.97;
   }
 }
 
 @utility danger-button {
-  border: 1px solid rgb(255 255 255 / 40%);
-  background-color: var(--color-action-danger);
-  color: #ffffff;
-  box-shadow:
-    0 3px 6px rgb(0 0 0 / 20%),
-    inset 0 0 6px 2px rgb(255 255 255 / 24%),
-    0 0 0 1px var(--color-action-danger);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease;
-
-  &:hover:not(:disabled):not([aria-disabled='true']) {
-    background-color: var(--color-action-danger-hover);
-    color: #ffffff;
+  @apply cursor-pointer border border-transparent bg-action-danger text-white transition-[opacity,background-color,scale] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55;
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled, [aria-disabled='true']):hover {
+      background-color: var(--color-action-danger-hover);
+    }
   }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-action-danger-focus);
-    outline-offset: 3px;
-  }
-
-  &:disabled,
-  &[aria-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 0.5;
+  &:active:not(:disabled, [aria-disabled='true'], :focus-visible) {
+    scale: 0.97;
   }
 }
 
 @utility checkbox-circle-checked {
-  border: 1px solid rgb(255 255 255 / 40%);
-  background-color: var(--color-action);
-  color: var(--color-action-ink);
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 20%),
-    inset 0 0 4px 1.5px rgb(255 255 255 / 24%),
-    0 0 0 1px var(--color-action);
+  @apply border border-action bg-action text-action-ink;
 }
 
 @utility task-surface {
-  border: 1px solid var(--color-brand-border-hover);
-  border-radius: var(--radius-xl);
-  background-color: var(--color-brand-surface-card);
-  box-shadow:
-    inset 0 1px rgb(255 255 255 / 5%),
-    0 2px 4px rgb(0 0 0 / 18%);
-  transition:
-    height 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    max-height 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    width 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    padding 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    margin 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    background-color 200ms ease,
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@utility panel-transition {
-  animation: panel-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes panel-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  @apply rounded-xl border border-brand-border bg-brand-surface-card;
 }
 
 dialog {
   transition:
-    opacity 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 250ms var(--ease-out),
+    transform 250ms var(--ease-out),
     display 250ms allow-discrete,
     overlay 250ms allow-discrete;
   opacity: 0;
-  transform: translateY(8px) scale(0.97);
+  transform: var(--dialog-enter, translateY(8px) scale(0.97));
 }
 
 dialog[open] {
@@ -166,13 +106,13 @@ dialog[open] {
 @starting-style {
   dialog[open] {
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: var(--dialog-enter, translateY(8px) scale(0.97));
   }
 }
 
 dialog::backdrop {
   transition:
-    opacity 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 250ms var(--ease-out),
     display 250ms allow-discrete,
     overlay 250ms allow-discrete;
   opacity: 0;
@@ -189,9 +129,10 @@ dialog[open]::backdrop {
 }
 
 [popover] {
+  transform-origin: var(--transform-origin, top left);
   transition:
-    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
     display 200ms allow-discrete,
     overlay 200ms allow-discrete;
   opacity: 0;
@@ -211,91 +152,37 @@ dialog[open]::backdrop {
 }
 
 @layer base {
-  .workspace-theme {
+  :root {
     color-scheme: dark;
-    --color-brand-lime: #e8e8e8;
-    --color-brand-lime-hover: #fafafa;
-    --color-brand-lime-soft: #dedede;
-    --color-brand-lime-ink: #141414;
-    --color-brand-surface: #101010;
-    --color-brand-surface-card: #181818;
-    --color-brand-surface-raised: #222222;
-    --color-brand-surface-input: #141414;
-    --color-brand-surface-alt: #2c2c2c;
-    --color-brand-border: #2a2a2a;
-    --color-brand-border-hover: #383838;
-    --color-brand-border-strong: #555555;
-    --color-brand-border-focus: #444444;
-    --color-brand-text-primary: #f2f2f2;
-    --color-brand-text-secondary: #acacac;
-    --color-brand-text-muted: #909090;
-    --color-brand-text-subtle: #828282;
-    --color-brand-success: #cecece;
-    --color-brand-success-soft: #242424;
-    --color-brand-success-border: #444444;
-    --color-brand-success-text: #e5e5e5;
-    --color-brand-warning: #a5a5a5;
-    --color-brand-warning-soft: #222222;
-    --color-brand-warning-border: #515151;
-    --color-brand-warning-text: #dfdfdf;
-    --color-brand-danger: #dedede;
-    --color-brand-danger-soft: #262626;
-    --color-brand-danger-border: #595959;
-    --color-brand-danger-text: #f2f2f2;
-    --color-action: #e6e6e6;
-    --color-action-ink: #161616;
-    --color-action-hover: #ffffff;
-    --color-action-focus: #b8b8b8;
-    --color-action-danger: #414141;
-    --color-action-danger-hover: #555555;
-    --color-action-danger-focus: #b8b8b8;
     --color-bg: var(--color-brand-surface);
+    --color-bg-surface: var(--color-brand-surface-card);
+    --color-border: var(--color-brand-border);
     --color-border-hover: var(--color-brand-border-hover);
     --color-border-strong: var(--color-brand-border-strong);
     --color-primary: var(--color-brand-lime);
     --color-text: var(--color-brand-text-primary);
     --color-text-muted: var(--color-brand-text-secondary);
-  }
-}
-
-@layer base {
-  :root {
-    --color-bg: #0c0d0b;
-    --color-bg-sidebar: #111310;
-    --color-bg-surface: #161814;
-    --color-bg-elevated: #1d201a;
-    --color-bg-hover: #242820;
-    --color-bg-light: #e8f0b8;
-    --color-bg-glass: rgba(22, 24, 20, 0.76);
-
-    --color-border: #252921;
-    --color-border-hover: #373d31;
-    --color-border-strong: #515a47;
-
-    --color-brand-lime: #e6f18c;
-    --color-brand-lime-soft: #eef6bd;
-    --color-brand-lime-hover: #f0f9a8;
-    --color-brand-olive: #4b5923;
-    --color-brand-moss: #768738;
-    --color-brand-surface: rgba(230, 241, 140, 0.09);
-    --color-brand-border: rgba(230, 241, 140, 0.28);
-
-    --color-primary: #e6f18c;
-    --color-primary-light: #eef6bd;
-    --color-primary-ink: #11130d;
-    --color-primary-hover: #f0f9a8;
-
-    --color-success: #4ade80;
-    --color-warning: #eab308;
-    --color-error: #ef4444;
-    --color-info: #a3a89a;
-
-    --color-text: #f5f6f0;
-    --color-text-muted: #a3a89a;
-    --color-text-subtle: #74796c;
-    --color-text-dark: #11130d;
+    --color-text-subtle: var(--color-brand-text-muted);
+    --color-error: var(--color-brand-danger);
   }
 
+  :where(button, a, summary, [role='button']) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-action-focus);
+    outline-offset: 3px;
+  }
+
+  :where(h1, h2, h3, p, dd) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(td, dd, time, strong) {
+    font-variant-numeric: tabular-nums;
+  }
   *,
   *::before,
   *::after {
@@ -306,7 +193,7 @@ dialog[open]::backdrop {
 
   html {
     font-size: 16px;
-    scroll-behavior: smooth;
+
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -315,9 +202,9 @@ dialog[open]::backdrop {
     font-family: var(--font-sans);
     background-color: var(--color-bg);
     color: var(--color-text);
-    min-height: 100vh;
+    min-height: 100dvh;
     line-height: 1.5;
-    overflow-x: hidden;
+    overscroll-behavior-x: none;
   }
 
   ::-webkit-scrollbar {
@@ -352,6 +239,7 @@ dialog[open]::backdrop {
   }
 
   h1 {
+    font-family: var(--font-display);
     font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   }
   h2 {
@@ -386,29 +274,6 @@ dialog[open]::backdrop {
 }
 
 @layer components {
-  .app-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background-color: var(--color-bg);
-  }
-
-  .glass-card {
-    background-color: var(--color-bg-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
-    transition:
-      height 250ms cubic-bezier(0.16, 1, 0.3, 1),
-      max-height 250ms cubic-bezier(0.16, 1, 0.3, 1),
-      width 250ms cubic-bezier(0.16, 1, 0.3, 1),
-      padding 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      margin 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 200ms ease,
-      background-color 200ms ease,
-      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
   .input {
     width: 100%;
     padding: 0.625rem 0.875rem;
@@ -480,8 +345,8 @@ dialog[open]::backdrop {
   }
 
   .editorial-title {
-    font-family: var(--font-heading);
-    font-size: 1.85rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 8.5vw, 2.125rem);
     font-weight: 700;
     letter-spacing: -0.025em;
     color: #ffffff;
@@ -555,7 +420,7 @@ dialog[open]::backdrop {
   }
 
   .editorial-input::placeholder {
-    color: #52525b;
+    color: #90909b;
   }
 
   .editorial-input:focus {
@@ -625,5 +490,27 @@ dialog[open]::backdrop {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 40rem) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, opacity !important;
+    transition-duration: 80ms !important;
+    animation: none !important;
+  }
+  .action-button:active,
+  .danger-button:active {
+    scale: 1 !important;
   }
 }
