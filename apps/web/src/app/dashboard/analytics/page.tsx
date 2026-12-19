@@ -12,8 +12,11 @@ export default function DashboardAnalyticsRedirectPage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center text-sm text-brand-text-secondary">
-      <p className="m-0">Opening environment analytics...</p>
+    <div className="flex min-h-[60dvh] items-center justify-center text-sm text-brand-text-secondary">
+      <p role="status" className="flex items-center gap-3">
+        <span className="spinner" aria-hidden="true" />
+        Opening analytics…
+      </p>
     </div>
   );
 }
