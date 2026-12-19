@@ -82,6 +82,11 @@ describe('Core UI components', () => {
     expect(loadingBtn).toBeDisabled();
     expect(loadingBtn).toHaveAttribute('aria-busy', 'true');
 
+    fireEvent.click(loadingBtn);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Saving')).toHaveClass('opacity-0');
+    expect(loadingBtn.querySelector('[aria-hidden="true"]')).toHaveClass('absolute');
+
     rerender(<Button href="/settings">Open Settings</Button>);
     const link = screen.getByRole('link', { name: 'Open Settings' });
     expect(link).toHaveAttribute('href', '/settings');
@@ -314,7 +319,12 @@ describe('Core UI components', () => {
     pathnameMock = '/dashboard';
     const { rerender } = render(<Navbar initialUser={null} />);
 
-    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/control/login');
+    expect(screen.getByRole('link', { name: 'Open workspace' })).toHaveAttribute(
+      'href',
+      '/control'
+    );
+    expect(document.querySelector('a[href="/register"], a[href="/login"]')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
 
     act(() => {
