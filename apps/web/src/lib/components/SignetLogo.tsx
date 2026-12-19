@@ -20,8 +20,10 @@ export function SignetLogo({
     return (
       <img
         src={src}
+        width={640}
+        height={149}
         alt="Signet"
-        className={`block w-auto object-contain select-none ${className}`}
+        className={`block w-auto max-w-full object-contain select-none ${className}`}
         style={{ height: `${height}px` }}
       />
     );
@@ -30,7 +32,9 @@ export function SignetLogo({
   return (
     <span className={`inline-flex items-center gap-2 text-brand-text-primary ${className}`}>
       <SignetMark size={Math.round(height * 0.9)} />
-      <span className="font-heading text-base leading-none font-bold tracking-tight">{label}</span>
+      <span className="min-w-0 font-heading text-base leading-none font-bold tracking-tight wrap-anywhere">
+        {label}
+      </span>
     </span>
   );
 }
