@@ -1,16 +1,12 @@
-'use client';
-
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Badge } from '$lib/components/Badge';
+import { IdentityArtwork } from '$lib/components/IdentityArtwork';
 import { Button } from '$lib/components/Button';
-import { useResolvedAuth } from '$lib/stores/auth';
+import Link from 'next/link';
 
 const features = [
   {
     icon: '01',
     title: 'Low-Latency Core',
-    description: 'Rust-powered auth API with sub-millisecond token validation and async I/O.'
+    description: 'Validate tokens with a Rust API built for asynchronous requests.'
   },
   {
     icon: '02',
@@ -42,120 +38,62 @@ const features = [
 ];
 
 const techStack = [
-  { icon: 'RS', name: 'Rust / Axum' },
-  { icon: 'NX', name: 'Next.js 16' },
-  { icon: 'PG', name: 'PostgreSQL' },
-  { icon: 'RD', name: 'Redis' },
-  { icon: 'K8', name: 'Kubernetes' },
-  { icon: 'OT', name: 'OpenTelemetry' }
+  'Rust / Axum',
+  'Next.js 16',
+  'PostgreSQL',
+  'Redis',
+  'Kubernetes',
+  'OpenTelemetry'
 ];
 
 export default function HomePage() {
-  const router = useRouter();
-  const authState = useResolvedAuth();
-
-  useEffect(() => {
-    if (authState.initialized && authState.isAuthenticated) {
-      router.replace('/dashboard');
-    }
-  }, [authState.initialized, authState.isAuthenticated, router]);
-
   return (
-    <div className="mx-auto max-w-7xl px-6">
-      <section className="pt-16 pb-12 text-center">
-        <div className="mb-6 flex justify-center">
-          <Badge variant="purple" dot>
-            Signet Identity Platform
-          </Badge>
-        </div>
-
-        <h1 className="mb-6 font-heading text-4xl leading-[1.1] font-bold tracking-tight text-brand-text-primary sm:text-6xl lg:text-7xl">
-          Authentication
-          <br />
-          <span className="text-brand-lime">infrastructure for every application.</span>
-        </h1>
-
-        <p className="mx-auto mb-8 max-w-2xl font-sans text-lg leading-relaxed text-brand-text-secondary">
-          Signet delivers high-performance, developer-first authentication infrastructure built on
-          Rust (Axum), Next.js, PostgreSQL, and Redis. Centralized OIDC, cryptographic ES256 JWKS
-          signing, transactional outbox webhooks, and developer control plane.
-        </p>
-
-        <div className="mb-12 flex flex-wrap justify-center gap-4">
-          <Button href="/register" size="lg">
-            Get Started with Signet →
-          </Button>
-          <Button href="/login" size="lg">
-            Sign In
-          </Button>
-        </div>
-
-        <div className="inline-flex items-center gap-6 rounded-full border border-brand-border bg-brand-surface-card/80 px-6 py-3 backdrop-blur-md sm:gap-8 sm:px-8">
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="font-mono text-lg font-bold text-brand-lime-soft">~2ms</span>
-            <span className="text-[11px] font-medium tracking-wider text-brand-text-subtle uppercase">
-              Token Verification
-            </span>
-          </div>
-          <div className="h-8 w-px bg-brand-border" />
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="font-mono text-lg font-bold text-brand-lime-soft">ES256</span>
-            <span className="text-[11px] font-medium tracking-wider text-brand-text-subtle uppercase">
-              JWKS Cryptography
-            </span>
-          </div>
-          <div className="h-8 w-px bg-brand-border" />
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="font-mono text-lg font-bold text-brand-lime-soft">100%</span>
-            <span className="text-[11px] font-medium tracking-wider text-brand-text-subtle uppercase">
-              Isolated Tenancy
-            </span>
+    <div className="mx-auto w-full max-w-7xl px-5 sm:px-6">
+      <section className="grid items-center gap-10 border-b border-brand-border py-12 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+        <div>
+          <h1 className="text-[clamp(2.5rem,5vw,4.75rem)] leading-[1.04] font-medium tracking-tight">
+            Authentication for
+            <br />
+            every application.
+          </h1>
+          <p className="mt-6 max-w-lg text-base leading-7 text-brand-text-secondary">
+            Manage sign-in, sessions and access across your applications. Keep development and
+            production separate in one workspace.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-5">
+            <Button href="/control/login?mode=signup">Create workspace</Button>
+            <Link href="/control" className="rounded text-sm font-medium hover:underline">
+              Open workspace →
+            </Link>
           </div>
         </div>
-
-        <div className="mx-auto mt-12 max-w-5xl overflow-hidden task-surface p-2 shadow-2xl">
-          <img
-            src="/brand/signet-platform.webp"
-            alt="Signet authentication infrastructure platform overview"
-            className="block h-auto w-full rounded-lg select-none"
-            loading="eager"
-          />
+        <div className="flex justify-center lg:justify-end">
+          <IdentityArtwork />
         </div>
       </section>
-
-      <section className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <section
+        aria-label="Platform capabilities"
+        className="grid gap-x-10 gap-y-8 py-12 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {features.map((feature) => (
-          <div
-            key={feature.icon}
-            className="task-surface p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand-border-hover"
-          >
-            <div className="mb-4 font-mono text-2xl font-bold text-brand-lime">{feature.icon}</div>
-            <h3 className="mb-2 font-heading text-lg font-semibold text-brand-text-primary">
+          <article key={feature.icon}>
+            <h2 className="flex items-center gap-3 text-base font-semibold">
+              <span className="font-mono text-xs font-normal text-brand-text-muted">
+                {feature.icon}
+              </span>
               {feature.title}
-            </h3>
-            <p className="m-0 text-sm leading-relaxed text-brand-text-secondary">
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-brand-text-secondary">
               {feature.description}
             </p>
-          </div>
+          </article>
         ))}
       </section>
-
-      <section className="pb-16 text-center">
-        <p className="mb-6 text-xs font-medium tracking-widest text-brand-text-subtle uppercase">
-          Built with precision for production
-        </p>
-        <div className="flex flex-wrap justify-center gap-8">
-          {techStack.map((tech) => (
-            <div
-              key={tech.icon}
-              className="flex items-center gap-2 text-sm font-medium text-brand-text-muted"
-            >
-              <span className="font-mono text-base font-bold text-brand-lime">{tech.icon}</span>
-              <span>{tech.name}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ul className="flex flex-wrap justify-between gap-5 border-t border-brand-border py-8 text-sm text-brand-text-muted">
+        {techStack.map((tech) => (
+          <li key={tech}>{tech}</li>
+        ))}
+      </ul>
     </div>
   );
 }
