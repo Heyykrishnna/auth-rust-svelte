@@ -54,14 +54,14 @@ export default function DashboardPage() {
   }, [authState.isAuthenticated]);
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8 pb-16">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-8 rounded-xl border border-brand-border bg-brand-surface-card p-8">
-        <div className="flex items-center gap-6">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-lime font-heading text-2xl font-bold text-brand-lime-ink select-none">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 pb-16 sm:px-6">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-5 border-b border-brand-border pb-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="hidden size-14 shrink-0 items-center justify-center rounded-full bg-brand-lime font-heading text-2xl font-bold text-brand-lime-ink select-none sm:flex">
             {getUserInitials(authState.user)}
           </div>
           <div className="flex flex-col">
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               {authState.isAdmin ? (
                 <Badge variant="purple" dot>
                   Administrator
@@ -77,17 +77,16 @@ export default function DashboardPage() {
                 <Badge variant="warning">Email Unverified</Badge>
               )}
             </div>
-            <h1 className="mt-0 mb-1.5 font-heading text-2xl font-bold tracking-tight text-brand-text-primary sm:text-3xl">
+            <h1 className="mt-0 mb-1.5 font-display text-2xl font-bold tracking-tight text-brand-text-primary sm:text-3xl">
               Welcome, {formatUserDisplayName(authState.user)}
             </h1>
             <p className="m-0 max-w-xl text-sm leading-relaxed text-brand-text-secondary">
-              Connected to Rust Axum Auth API. Your session is protected by cryptographic tokens
-              &amp; HttpOnly cookies.
+              Review your account security and manage signed-in devices.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button href="/settings">Manage Settings</Button>
           {authState.isAdmin && <Button href="/admin">Admin Console →</Button>}
         </div>
@@ -119,11 +118,18 @@ export default function DashboardPage() {
                 Active Devices
               </span>
               <span className="text-xl font-bold text-brand-text-primary">
-                {loadingSessions
-                  ? '...'
-                  : activeSessionCount !== null
-                    ? `${activeSessionCount} ${activeSessionCount === 1 ? 'Device' : 'Devices'}`
-                    : '1 Device'}
+                {loadingSessions ? (
+                  <span
+                    role="status"
+                    className="block h-7 w-16 rounded bg-brand-surface-alt motion-safe:animate-pulse"
+                  >
+                    <span className="sr-only">Loading devices</span>
+                  </span>
+                ) : activeSessionCount !== null ? (
+                  `${activeSessionCount} ${activeSessionCount === 1 ? 'Device' : 'Devices'}`
+                ) : (
+                  'Unavailable'
+                )}
               </span>
               <span className="text-xs text-brand-text-subtle">
                 <Link href="/settings" className="text-brand-lime hover:underline">
