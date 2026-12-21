@@ -26,7 +26,21 @@ pub async fn readiness_check(State(state): State<AppState>) -> impl IntoResponse
         Err(_) => false,
     };
 
-    let all_ok = db_ok && redis_ok;
+    let signing_key_ok = if db_ok {
+        match crate::services::signing_keys::ensure_active_signing_key(&state.db, &state.config)
+            .await
+        {
+            Ok(key) => {
+                crate::services::signing_keys::decrypt_signing_key_pkcs8(&key, &state.config)
+                    .is_ok()
+            }
+            Err(_) => false,
+        }
+    } else {
+        false
+    };
+
+    let all_ok = db_ok && redis_ok && signing_key_ok;
     let status_code = if all_ok {
         StatusCode::OK
     } else {
@@ -40,6 +54,7 @@ pub async fn readiness_check(State(state): State<AppState>) -> impl IntoResponse
             "checks": {
                 "postgres": if db_ok { "ok" } else { "error" },
                 "redis": if redis_ok { "ok" } else { "error" },
+                "signing_key": if signing_key_ok { "ok" } else { "error" },
             }
         })),
     )
