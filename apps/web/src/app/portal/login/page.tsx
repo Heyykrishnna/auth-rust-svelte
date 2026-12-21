@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '$lib/components/Button';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -37,9 +38,10 @@ function PortalLoginContent() {
     let active = true;
 
     async function loadTransaction() {
+      setTxContext(null);
       if (!txId) {
         if (!active) return;
-        setErrorMessage('Missing OIDC authorization transaction ID.');
+        setErrorMessage('Open the connected application and start sign-in there.');
         setLoading(false);
         return;
       }
@@ -113,17 +115,15 @@ function PortalLoginContent() {
         <p className="editorial-subtitle">Loading sign-in request...</p>
       ) : !txContext ? (
         <>
-          <h1 className="editorial-title">Sign In</h1>
+          <h1 className="editorial-title">Sign-in link required</h1>
           <div className="editorial-alert" role="alert">
             {errorMessage || 'Invalid sign-in link.'}
           </div>
         </>
       ) : (
         <>
-          <h1 className="editorial-title">Login</h1>
-          <p className="editorial-subtitle">
-            Continue to {txContext.application_name} with your central identity.
-          </p>
+          <h1 className="editorial-title">Sign in</h1>
+          <p className="editorial-subtitle">Continue to {brand.appName}.</p>
 
           {errorMessage && (
             <div className="editorial-alert" role="alert">
@@ -165,7 +165,7 @@ function PortalLoginContent() {
                 />
                 <button
                   type="button"
-                  className="absolute top-1/2 right-1.5 inline-grid size-8 shrink-0 -translate-y-1/2 action-button place-items-center rounded-md"
+                  className="absolute top-1/2 right-1.5 inline-grid size-8 shrink-0 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-brand-text-secondary hover:bg-brand-surface-alt hover:text-white"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
@@ -211,13 +211,9 @@ function PortalLoginContent() {
             </div>
 
             <div className="editorial-actions-footer">
-              <button
-                type="submit"
-                className="inline-flex min-h-11 w-full shrink-0 action-button cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-                disabled={submitting}
-              >
-                {submitting ? '...' : 'Sign in'}
-              </button>
+              <Button type="submit" full loading={submitting}>
+                Sign in
+              </Button>
 
               <div className="text-center text-sm text-zinc-400">
                 Don&apos;t have an account?{' '}
@@ -229,7 +225,7 @@ function PortalLoginContent() {
                 </Link>
               </div>
 
-              <p className="m-0 text-center text-xs text-zinc-500">
+              <p className="m-0 text-center text-xs text-brand-text-muted">
                 By signing in, you agree to our Terms of Service and Privacy Policy.
               </p>
             </div>
