@@ -94,7 +94,7 @@ export function WorkspaceSettings({ workspace, onUpdated }: WorkspaceSettingsPro
   return (
     <>
       <header className="border-b border-brand-border pb-4">
-        <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
       </header>
 
       <section className="min-w-0 task-surface" aria-labelledby="workspace-profile-heading">
