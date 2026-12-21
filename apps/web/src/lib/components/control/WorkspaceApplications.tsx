@@ -110,6 +110,13 @@ export function WorkspaceApplications({
       {loading && apps.length === 0 ? (
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3" role="status">
           <span className="sr-only">Loading applications…</span>
+          <div
+            aria-hidden="true"
+            className="col-span-full mb-2 flex flex-col justify-between gap-3 sm:flex-row"
+          >
+            <div className="h-10 w-full rounded-lg bg-brand-surface-raised sm:max-w-sm" />
+            <div className="h-9 rounded-lg bg-brand-surface-raised sm:w-44" />
+          </div>
           {[1, 2, 3].map((placeholder) => (
             <div
               key={placeholder}
@@ -121,7 +128,7 @@ export function WorkspaceApplications({
       ) : apps.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 sm:max-w-sm">
+            <div className="w-full min-w-0 sm:max-w-sm sm:flex-1">
               <WorkspaceSearch label="Search applications" value={search} onChange={setSearch} />
             </div>
             <Dropdown
@@ -129,7 +136,7 @@ export function WorkspaceApplications({
               value={sort}
               onChange={setSort}
               options={SORT_OPTIONS}
-              className="min-w-40"
+              className="w-full sm:w-44"
             />
           </div>
 
