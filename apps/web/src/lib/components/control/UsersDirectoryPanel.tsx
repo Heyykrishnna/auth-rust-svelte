@@ -1,5 +1,8 @@
 'use client';
 
+import { Inspector } from './Inspector';
+import { PanelLoading } from './PanelLoading';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { controlApi } from '$lib/api/control';
 import type {
@@ -28,7 +31,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
   const [total, setTotal] = useState(0);
   const limit = 20;
   const [offset, setOffset] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [statusTab, setStatusTab] = useState<'all' | 'active' | 'suspended' | 'unverified'>('all');
   const [searchInput, setSearchInput] = useState('');
@@ -115,6 +118,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
   }
 
   async function openUserDetail(appUserId: string) {
+    setSelectedUser(null);
     setDrawerOpen(true);
     setDetailLoading(true);
     setMetaError('');
@@ -262,7 +266,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
-            className="inline-flex gap-1.5 rounded-lg border border-brand-border bg-brand-surface-card p-1"
+            className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-brand-border bg-brand-surface-card p-1"
             role="tablist"
             aria-label="User status filter"
           >
@@ -375,9 +379,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
         </div>
 
         {loading && users.length === 0 ? (
-          <div className="rounded-xl border border-brand-border bg-brand-surface-card p-10 text-center text-sm text-brand-text-secondary">
-            Loading directory...
-          </div>
+          <PanelLoading label="Loading directory" />
         ) : users.length === 0 ? (
           <div className="rounded-xl border border-brand-border bg-brand-surface-card p-10 text-center text-sm text-brand-text-secondary">
             No users matched the current environment filters.
@@ -560,20 +562,8 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
       </section>
 
       {drawerOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/72"
-          role="dialog"
-          aria-modal="true"
-          aria-label="User detail inspector"
-          tabIndex={-1}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setDrawerOpen(false);
-          }}
-        >
-          <aside className="flex h-screen w-[min(640px,100vw)] flex-col border-l border-brand-border bg-brand-surface-card">
+        <Inspector title="User detail inspector" onClose={() => setDrawerOpen(false)}>
+          <aside className="flex h-full w-full min-w-0 flex-col border-l border-brand-border bg-brand-surface-card">
             <div className="flex items-center justify-between border-b border-brand-border px-6 py-5">
               <div>
                 <h2 className="m-0 text-lg text-white">
@@ -596,7 +586,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
             </div>
 
             {detailLoading || !selectedUser ? (
-              <div className="p-6 text-sm text-brand-text-secondary">Loading user profile...</div>
+              <PanelLoading label="Loading user profile" />
             ) : (
               <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
                 <div className="grid grid-cols-1 gap-2.5 rounded-lg border border-brand-border bg-brand-surface-card p-3.5 sm:grid-cols-2">
@@ -817,7 +807,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
               </div>
             )}
           </aside>
-        </div>
+        </Inspector>
       ) : null}
     </>
   );
