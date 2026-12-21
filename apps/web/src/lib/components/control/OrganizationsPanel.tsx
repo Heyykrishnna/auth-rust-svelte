@@ -1,5 +1,8 @@
 'use client';
 
+import { Inspector } from './Inspector';
+import { PanelLoading } from './PanelLoading';
+
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { SectionHeader } from './SectionHeader';
 import { Dropdown } from '$lib/components/Dropdown';
@@ -29,7 +32,7 @@ interface OrganizationsPanelProps {
 export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsPanelProps) {
   const [organizations, setOrganizations] = useState<OrganizationDto[]>([]);
   const [orgRoles, setOrgRoles] = useState<EnvironmentRoleDto[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
@@ -395,15 +398,13 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             onChange={(e) => setSearchInput(e.currentTarget.value)}
             aria-label="Search organizations"
           />
-          <span className="rounded-full border border-brand-border bg-brand-surface-card px-2.5 py-1 text-xs text-brand-text-muted">
+          <span className="rounded-md border border-brand-border bg-brand-surface-card px-2.5 py-1 text-xs text-brand-text-muted">
             {organizations.length} active
           </span>
         </div>
 
         {loading ? (
-          <div className="rounded-lg border border-brand-border bg-brand-surface-card px-6 py-9 text-center text-sm text-brand-text-secondary">
-            Loading organizations...
-          </div>
+          <PanelLoading label="Loading organizations" />
         ) : organizations.length === 0 ? (
           <div className="rounded-lg border border-brand-border bg-brand-surface-card px-6 py-9 text-center text-sm text-brand-text-secondary">
             <strong className="mb-1.5 block text-brand-text-primary">No organizations yet</strong>
@@ -554,20 +555,8 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       </Modal>
 
       {drawerOpen && selectedOrg && (
-        <div
-          className="fixed inset-0 z-60 flex justify-end bg-black/65"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Organization inspector"
-          tabIndex={-1}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setDrawerOpen(false);
-          }}
-        >
-          <aside className="flex h-full w-full max-w-[620px] flex-col overflow-hidden border-l border-brand-border bg-brand-surface-card">
+        <Inspector title="Organization inspector" onClose={() => setDrawerOpen(false)}>
+          <aside className="flex h-full w-full min-w-0 flex-col overflow-hidden border-l border-brand-border bg-brand-surface-card">
             <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
               <div>
                 <h2 className="m-0 text-base font-semibold text-brand-text-primary">
@@ -659,7 +648,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                   Members ({members.length})
                 </h3>
                 {detailLoading ? (
-                  <p className="m-0 text-sm text-brand-text-muted">Loading members...</p>
+                  <PanelLoading label="Loading members" />
                 ) : members.length === 0 ? (
                   <p className="m-0 text-sm text-brand-text-muted">
                     No active members in this organization yet.
@@ -799,7 +788,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
               </div>
             </div>
           </aside>
-        </div>
+        </Inspector>
       )}
     </>
   );
