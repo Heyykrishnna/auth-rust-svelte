@@ -1,5 +1,7 @@
 'use client';
 
+import { PanelLoading } from './PanelLoading';
+
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { EnvironmentKind, WebhookDeliveryDto, WebhookEndpointViewDto } from '$lib/api/types';
@@ -41,7 +43,7 @@ const INPUT_CLASS =
 
 export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps) {
   const [endpoints, setEndpoints] = useState<WebhookEndpointViewDto[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedEndpointId, setSelectedEndpointId] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<WebhookDeliveryDto[]>([]);
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
@@ -325,7 +327,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
           Configured Endpoints ({endpoints.length})
         </h2>
         {loading && endpoints.length === 0 ? (
-          <p className="m-0 text-xs text-brand-text-secondary">Loading webhook endpoints...</p>
+          <PanelLoading label="Loading webhook endpoints" />
         ) : endpoints.length === 0 ? (
           <p className="m-0 text-xs text-brand-text-secondary">
             No webhook endpoints registered in this environment.
@@ -483,7 +485,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
           </form>
 
           {deliveriesLoading ? (
-            <p className="m-0 text-xs text-brand-text-secondary">Loading deliveries...</p>
+            <PanelLoading label="Loading deliveries" />
           ) : filteredDeliveries.length === 0 ? (
             <p className="m-0 text-xs text-brand-text-secondary">
               No deliveries match the current filter.
