@@ -14,7 +14,11 @@ RUN npm run build
 
 FROM node:24-alpine AS runtime
 
-RUN apk upgrade --no-cache
+ARG RUNTIME_CACHE_BUST=0
+RUN : "${RUNTIME_CACHE_BUST}" && \
+    apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 WORKDIR /app
 
