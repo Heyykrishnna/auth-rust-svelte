@@ -1,21 +1,26 @@
 'use client';
 
+import { Button } from '$lib/components/Button';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SelectionRow } from '$lib/components/SelectionRow';
 import { AuthSplitShell } from '$lib/components/AuthSplitShell';
 import { addToast } from '$lib/components/Toast';
 import { ApiError } from '$lib/api/client';
 import { OtpInput } from '$lib/components/OtpInput';
 import { controlApi } from '$lib/api/control';
-import { setDeveloper, setWorkspaces } from '$lib/stores/control';
+import { workspaceAuthHref, workspaceReturnTo } from '$lib/control/navigation';
 
 function ControlLoginContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
+  const mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
+  return (
+    <WorkspaceForm key={mode} mode={mode} returnTo={workspaceReturnTo(params.get('returnTo'))} />
+  );
+}
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo: string }) {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [factorRequired, setFactorRequired] = useState(false);
@@ -24,42 +29,40 @@ function ControlLoginContent() {
   const [displayName, setDisplayName] = useState('');
   const [workspaceName, setWorkspaceName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    document.title = `${mode === 'signin' ? 'Developer Login' : 'Create Developer Account'} — Signet`;
+    document.title = `${mode === 'signin' ? 'Workspace sign in' : 'Create workspace'} — Signet`;
   }, [mode]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return;
+    if (mode === 'signup' && !displayName.trim()) {
+      setErrorMessage('Enter your name.');
+      return;
+    }
     setErrorMessage('');
     setSubmitting(true);
     try {
-      const res =
-        mode === 'signup'
-          ? await controlApi.signUp({
-              email: email.trim(),
-              password,
-              display_name: displayName.trim(),
-              workspace_name: workspaceName.trim() || undefined
-            })
-          : await controlApi.signIn({
-              email: email.trim(),
-              password,
-              second_factor_code: factorRequired ? factorCode.trim() : undefined
-            });
+      if (mode === 'signup') {
+        await controlApi.signUp({
+          email: email.trim(),
+          password,
+          display_name: displayName.trim(),
+          workspace_name: workspaceName.trim() || undefined
+        });
+      } else {
+        await controlApi.signIn({
+          email: email.trim(),
+          password,
+          second_factor_code: factorRequired ? factorCode.trim() : undefined
+        });
+      }
 
-      setDeveloper(res.developer);
-      const workspaces = await controlApi.listWorkspaces();
-      setWorkspaces(workspaces);
-      addToast(
-        mode === 'signup' ? 'Developer workspace created' : 'Signed in to Control Plane',
-        'success'
-      );
-      const next = searchParams.get('returnTo');
-      router.push(next?.startsWith('/control?') ? next : '/control');
+      addToast(mode === 'signup' ? 'Workspace created' : 'Signed in', 'success');
+      router.replace(returnTo);
     } catch (err) {
       if (
         err instanceof ApiError &&
@@ -71,31 +74,24 @@ function ControlLoginContent() {
       } else {
         setErrorMessage(err instanceof Error ? err.message : 'Authentication failed');
       }
-    } finally {
       setSubmitting(false);
     }
-  }
-
-  function switchMode() {
-    setMode((prev) => (prev === 'signin' ? 'signup' : 'signin'));
-    setFactorRequired(false);
-    setFactorCode('');
-    setUsingBackup(false);
-    setErrorMessage('');
   }
 
   return (
     <AuthSplitShell
       brandName="Signet"
-      footerText="Signet Control Plane · Multi-Tenant Identity Infrastructure"
-      topActionLabel={mode === 'signin' ? 'Create an account' : 'Sign in'}
-      onTopAction={switchMode}
+      footerText="Signet · Workspace access"
+      topActionLabel="Back to Signet"
+      topActionHref="/"
     >
-      <h1 className="editorial-title">{mode === 'signin' ? 'Login' : 'Create Account'}</h1>
+      <h1 className="editorial-title">
+        {mode === 'signin' ? 'Workspace sign in' : 'Create workspace'}
+      </h1>
       <p className="editorial-subtitle">
         {mode === 'signin'
-          ? 'Access your developer workspaces, applications, keys, and webhooks.'
-          : 'Provision a new developer workspace with isolated dev and prod environments.'}
+          ? 'Sign in to manage your applications and team.'
+          : 'Set up a workspace for your applications and team.'}
       </p>
 
       {errorMessage && (
@@ -109,10 +105,11 @@ function ControlLoginContent() {
           <>
             <div className="editorial-field">
               <label className="editorial-label" htmlFor="dev-display-name">
-                Display Name *
+                Your name *
               </label>
               <input
                 id="dev-display-name"
+                autoComplete="name"
                 type="text"
                 className="editorial-input"
                 value={displayName}
@@ -124,10 +121,11 @@ function ControlLoginContent() {
 
             <div className="editorial-field">
               <label className="editorial-label" htmlFor="dev-workspace-name">
-                Workspace Name
+                Workspace name (optional)
               </label>
               <input
                 id="dev-workspace-name"
+                autoComplete="organization"
                 type="text"
                 className="editorial-input"
                 value={workspaceName}
@@ -148,7 +146,7 @@ function ControlLoginContent() {
             className="editorial-input"
             value={email}
             onChange={(e) => setEmail(e.currentTarget.value)}
-            placeholder="e.g. dev@company.com"
+            placeholder="you@company.com"
             autoComplete="email"
             required
           />
@@ -161,6 +159,7 @@ function ControlLoginContent() {
           <div className="editorial-input-wrap">
             <input
               id="dev-password"
+              minLength={mode === 'signup' ? 8 : undefined}
               type={showPassword ? 'text' : 'password'}
               className="editorial-input"
               value={password}
@@ -171,7 +170,7 @@ function ControlLoginContent() {
             />
             <button
               type="button"
-              className="absolute top-1/2 right-1.5 inline-grid size-8 shrink-0 -translate-y-1/2 action-button place-items-center rounded-md"
+              className="absolute top-1/2 right-1.5 inline-grid size-8 shrink-0 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-brand-text-secondary hover:bg-brand-surface-alt hover:text-white"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
@@ -230,37 +229,23 @@ function ControlLoginContent() {
               <Link href="/control/login/recovery" className="editorial-quiet-link">
                 Forgot password?
               </Link>
-              <SelectionRow label="Remember me" checked={rememberMe} onChange={setRememberMe} />
-              <Link href="/login" className="editorial-quiet-link">
-                End-user sign in
-              </Link>
             </div>
           </>
         )}
 
         <div className="editorial-actions-footer">
-          <button
-            type="submit"
-            className="inline-flex min-h-11 w-full shrink-0 action-button cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-            disabled={submitting}
-          >
-            {submitting ? '...' : mode === 'signin' ? 'Sign in' : 'Create workspace'}
-          </button>
+          <Button type="submit" full loading={submitting}>
+            {mode === 'signin' ? 'Sign in' : 'Create workspace'}
+          </Button>
 
-          <div className="text-center text-sm text-zinc-400">
-            <button
-              type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-white hover:underline"
-              onClick={switchMode}
+          <p className="text-center text-sm text-brand-text-secondary">
+            {mode === 'signin' ? 'New to Signet? ' : 'Already have a workspace? '}
+            <Link
+              className="rounded font-medium text-brand-text-primary hover:underline"
+              href={workspaceAuthHref(mode === 'signin' ? 'signup' : 'signin', returnTo)}
             >
-              {mode === 'signin'
-                ? 'Need a developer workspace? Sign up'
-                : 'Already registered? Sign in'}
-            </button>
-          </div>
-
-          <p className="m-0 text-center text-xs text-zinc-500">
-            By continuing, you agree to our Terms of Service and Privacy Policy.
+              {mode === 'signin' ? 'Create a workspace' : 'Sign in'}
+            </Link>
           </p>
         </div>
       </form>
@@ -272,11 +257,10 @@ export default function ControlLoginPage() {
   return (
     <Suspense
       fallback={
-        <AuthSplitShell
-          brandName="Signet"
-          footerText="Signet Control Plane · Multi-Tenant Identity Infrastructure"
-        >
-          <p className="editorial-subtitle">Loading Signet Control Plane...</p>
+        <AuthSplitShell brandName="Signet" footerText="Signet · Workspace access">
+          <p role="status" className="editorial-subtitle">
+            Loading workspace…
+          </p>
         </AuthSplitShell>
       }
     >
