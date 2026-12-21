@@ -85,12 +85,12 @@ export function WorkspaceHome({
   }, [view, workspace?.name]);
 
   return (
-    <div className="workspace-theme grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="flex min-w-0 flex-col gap-5 border-b border-brand-border bg-brand-surface-card p-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="flex min-w-0 flex-col gap-5 border-b border-brand-border bg-brand-surface p-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
         <div className="flex min-w-0 items-center justify-between gap-3 px-[0.35rem]">
           <Link
             href={workspaceHref(workspace?.id)}
-            className="inline-flex items-center gap-[0.55rem] rounded text-[0.95rem] font-semibold text-white no-underline focus-visible:outline-2 focus-visible:outline-brand-lime"
+            className="inline-flex items-center gap-[0.55rem] rounded font-display text-2xl font-semibold tracking-tight text-white no-underline focus-visible:outline-2 focus-visible:outline-brand-lime"
             aria-label="Signet workspace applications"
           >
             <SignetMark size={20} className="shrink-0 text-white" />
@@ -98,7 +98,7 @@ export function WorkspaceHome({
           </Link>
           {control.developer ? (
             <div className="lg:hidden">
-              <Button variant="danger" size="sm" disabled={signingOut} onClick={onSignOut}>
+              <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut}>
                 Sign out
               </Button>
             </div>
@@ -106,7 +106,9 @@ export function WorkspaceHome({
         </div>
 
         <div className="grid min-w-0 gap-1.5">
-          <span className="text-xs font-medium text-brand-text-secondary">Workspace</span>
+          <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
+            Workspace
+          </span>
           <div className="flex min-w-0 items-center gap-2">
             <Dropdown
               label="Workspace selector"
@@ -145,7 +147,7 @@ export function WorkspaceHome({
                 key={link.view}
                 href={workspaceHref(workspace.id, link.view)}
                 aria-current={view === link.view ? 'page' : undefined}
-                className="inline-flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 text-sm font-medium text-brand-text-secondary no-underline transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-brand-surface-raised hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime aria-[current=page]:border-brand-border-hover aria-[current=page]:bg-brand-surface-alt aria-[current=page]:text-white sm:gap-2.5 sm:px-3"
+                className="inline-flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 text-sm font-medium text-brand-text-secondary no-underline transition-colors duration-200 ease-out hover:bg-brand-surface-raised hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime aria-[current=page]:border-brand-border-hover aria-[current=page]:bg-brand-surface-alt aria-[current=page]:text-white sm:gap-2.5 sm:px-3"
               >
                 <svg
                   className="size-4 shrink-0"
@@ -181,16 +183,16 @@ export function WorkspaceHome({
                 <span className="text-xs text-brand-text-secondary">Account security</span>
               </span>
             </Link>
-            <Button variant="danger" size="sm" disabled={signingOut} onClick={onSignOut} full>
+            <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut} full>
               Sign out
             </Button>
           </div>
         ) : null}
       </aside>
 
-      <div className="min-w-0">
+      <div className="min-w-0 bg-brand-surface-input lg:my-2 lg:me-2 lg:rounded-2xl lg:border lg:border-brand-border">
         <header className="border-b border-brand-border">
-          <div className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-sm sm:px-6 lg:px-8">
+          <div className="flex min-h-16 w-full items-center justify-between gap-3 px-4 text-sm sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               {workspace ? (
                 <WorkspaceAvatar workspace={workspace} className="size-7 rounded-md text-[10px]" />
@@ -216,7 +218,7 @@ export function WorkspaceHome({
         </header>
 
         <main className="grid w-full gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-9 lg:px-8">
-          <div key={view} className="grid w-full panel-transition gap-5 sm:gap-6">
+          <div key={view} className="grid w-full gap-5 sm:gap-6">
             {view === 'security' ? (
               <AccountSecurityPanel />
             ) : workspace && control.developer ? (
@@ -243,7 +245,7 @@ export function WorkspaceHome({
               </div>
             ) : (
               <div className="grid justify-items-start gap-3 task-surface p-6 sm:p-8">
-                <h1 className="font-heading text-2xl font-bold">
+                <h1 className="font-display text-2xl font-bold">
                   {missingWorkspace ? 'Workspace unavailable' : 'Create a workspace'}
                 </h1>
                 <p className="text-sm text-brand-text-secondary">
