@@ -64,8 +64,19 @@ export function OverviewPanel({
       </SectionHeader>
 
       {loading && !overview ? (
-        <div className="rounded-xl border border-brand-border bg-brand-surface-card p-8 text-center text-sm text-brand-text-secondary">
-          Loading environment telemetry...
+        <div role="status" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr]">
+          <span className="sr-only">Loading environment telemetry…</span>
+          {Array.from({ length: 3 }, (_, index) => (
+            <div
+              key={index}
+              aria-hidden="true"
+              className="min-h-56 space-y-4 task-surface p-5 motion-safe:animate-pulse first-of-type:sm:col-span-2 first-of-type:xl:col-span-1"
+            >
+              <div className="h-3 w-1/2 rounded bg-brand-surface-alt" />
+              <div className="h-7 w-1/3 rounded bg-brand-surface-alt" />
+              <div className="h-3 w-2/3 rounded bg-brand-surface-alt" />
+            </div>
+          ))}
         </div>
       ) : !overview ? (
         <div className="rounded-xl border border-brand-border bg-brand-surface-card p-8 text-center text-sm text-brand-text-secondary">
@@ -74,18 +85,20 @@ export function OverviewPanel({
       ) : (
         <>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr]">
-            <article className="flex min-w-0 flex-col justify-between gap-5 rounded-xl bg-white p-5 text-zinc-950 shadow-sm sm:col-span-2 xl:col-span-1">
-              <h2 className="m-0 text-sm font-semibold text-zinc-900">Users in this environment</h2>
+            <article className="flex min-w-0 flex-col justify-between gap-5 task-surface p-5 text-brand-text-primary sm:col-span-2 xl:col-span-1">
+              <h2 className="m-0 text-sm font-semibold text-brand-text-primary">
+                Users in this environment
+              </h2>
               <div>
-                <p className="m-0 font-heading text-5xl leading-none font-bold tracking-tight text-black tabular-nums">
+                <p className="m-0 font-heading text-5xl leading-none font-bold tracking-tight text-brand-text-primary tabular-nums">
                   {overview.total_users.toLocaleString()}
                 </p>
-                <p className="mt-3 text-sm text-zinc-600">
+                <p className="mt-3 text-sm text-brand-text-secondary">
                   {overview.active_users} active · {overview.suspended_users} suspended ·{' '}
                   {overview.unverified_users} unverified
                 </p>
               </div>
-              <p className="m-0 border-t border-zinc-200 pt-3 text-sm font-medium text-zinc-900">
+              <p className="m-0 border-t border-brand-border pt-3 text-sm font-medium text-brand-text-primary">
                 {overview.active_sessions.toLocaleString()} active sessions
               </p>
             </article>
