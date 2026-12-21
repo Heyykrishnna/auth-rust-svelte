@@ -22,12 +22,20 @@ export default function ControlRecoveryPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.title = 'Developer account recovery — Signet';
-    const nextToken = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
-    if (nextToken) {
-      window.history.replaceState(null, '', '/control/login/recovery');
-      queueMicrotask(() => setToken(nextToken));
+    document.title = 'Workspace account recovery — Signet';
+    function readResetLink() {
+      const nextToken = new URLSearchParams(window.location.hash.slice(1)).get('token');
+      if (!nextToken) return;
+      window.history.replaceState(window.history.state, '', '/control/login/recovery');
+      setToken(nextToken);
+      setRequested(false);
+      setPassword('');
+      setConfirmation('');
+      setError('');
     }
+    window.addEventListener('hashchange', readResetLink);
+    queueMicrotask(readResetLink);
+    return () => window.removeEventListener('hashchange', readResetLink);
   }, []);
 
   async function handleSubmit(event: FormEvent) {
@@ -58,7 +66,7 @@ export default function ControlRecoveryPage() {
 
   return (
     <AuthSplitShell topActionLabel="Back to sign in" topActionHref="/control/login">
-      <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-text-primary">
+      <h1 className="font-display text-2xl font-bold tracking-tight text-brand-text-primary">
         {token ? 'Choose a new password' : 'Recover your developer account'}
       </h1>
       {requested ? (
@@ -109,7 +117,7 @@ export default function ControlRecoveryPage() {
               </>
             ) : (
               <label className="grid gap-1.5 text-sm font-medium">
-                Developer email
+                Workspace email
                 <input
                   className={field}
                   type="email"
