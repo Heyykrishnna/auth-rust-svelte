@@ -8,7 +8,6 @@ import type {
   EnvironmentKind,
   OAuthProviderConfigDto
 } from '$lib/api/types';
-import { AuthSplitShell } from '$lib/components/AuthSplitShell';
 import { Badge } from '$lib/components/Badge';
 import { Button } from '$lib/components/Button';
 import { CopyButton } from '$lib/components/CopyButton';
@@ -99,7 +98,6 @@ function AuthConfigFormInner({
   const [brandSupportEmail, setBrandSupportEmail] = useState(
     typeof branding['support_email'] === 'string' ? branding['support_email'] : ''
   );
-  const [previewTab, setPreviewTab] = useState<'signin' | 'consent'>('signin');
   const [savingPolicy, setSavingPolicy] = useState(false);
 
   const [providerDrafts, setProviderDrafts] = useState<Record<string, ProviderDraft>>(() =>
@@ -203,7 +201,7 @@ function AuthConfigFormInner({
       </SectionHeader>
 
       <form
-        className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2"
         onSubmit={(e) => void saveAuthAndBranding(e)}
       >
         <div className="flex flex-col gap-4 task-surface p-5">
@@ -326,17 +324,6 @@ function AuthConfigFormInner({
               />
             </div>
           </div>
-
-          <div className="mt-1 flex justify-end border-t border-brand-border pt-3">
-            <Button
-              type="submit"
-              size="sm"
-              loading={savingPolicy}
-              disabled={!canEditPolicies || savingPolicy}
-            >
-              Save Auth &amp; Branding
-            </Button>
-          </div>
         </div>
 
         <div className="flex flex-col gap-4 task-surface p-5">
@@ -346,32 +333,8 @@ function AuthConfigFormInner({
                 Hosted Portal Branding
               </h2>
               <p className="mt-1 mb-0 text-xs text-brand-text-secondary">
-                Live monochrome preview of your OIDC sign-in &amp; consent portal
+                Customers see these details when they sign in from your application.
               </p>
-            </div>
-            <div className="inline-flex rounded-md border border-brand-border bg-brand-surface p-0.5">
-              <button
-                type="button"
-                onClick={() => setPreviewTab('signin')}
-                className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
-                  previewTab === 'signin'
-                    ? 'bg-white text-brand-surface'
-                    : 'bg-transparent text-brand-text-secondary'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewTab('consent')}
-                className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
-                  previewTab === 'consent'
-                    ? 'bg-white text-brand-surface'
-                    : 'bg-transparent text-brand-text-secondary'
-                }`}
-              >
-                Consent
-              </button>
             </div>
           </div>
 
@@ -418,63 +381,36 @@ function AuthConfigFormInner({
             />
           </label>
 
-          <div className="mt-1" aria-label="Hosted portal live preview">
-            <AuthSplitShell
-              compact
-              brandName={brandAppName.trim() || appName}
-              logoUrl={brandLogoUrl.trim() || null}
-              footerText={
-                brandSupportEmail.trim()
-                  ? `Support: ${brandSupportEmail.trim()}`
-                  : 'Central Identity Provider'
-              }
-              topActionLabel={previewTab === 'signin' ? 'Create an account' : 'Switch account'}
-            >
-              {previewTab === 'signin' ? (
-                <>
-                  <div className="mb-4 text-xl font-normal text-white">Login</div>
-                  <div className="mb-6 grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1 border-b border-[#2e2e2e] pb-1.5">
-                      <span className="text-[11px] text-brand-text-secondary">Email</span>
-                      <strong className="text-xs font-normal text-brand-text-primary">
-                        user@company.com
-                      </strong>
-                    </div>
-                    <div className="flex flex-col gap-1 border-b border-[#2e2e2e] pb-1.5">
-                      <span className="text-[11px] text-brand-text-secondary">Password</span>
-                      <strong className="text-xs font-normal text-brand-text-primary">
-                        ••••••••••
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-brand-text-secondary">OIDC + PKCE</span>
-                    <span className="inline-flex size-14 items-center justify-center rounded-full bg-white text-[10px] font-semibold tracking-wider text-black">
-                      SIGN IN
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="mb-4 text-xl font-normal text-white">Authorize</div>
-                  <div className="mb-6 flex flex-col gap-2 text-xs text-neutral-300">
-                    <div className="border-b border-brand-border py-2">
-                      Profile &amp; Email Address
-                    </div>
-                    <div className="border-b border-brand-border py-2">
-                      Application Session Access
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-brand-text-secondary">Deny</span>
-                    <span className="inline-flex size-14 items-center justify-center rounded-full bg-white text-[10px] font-semibold tracking-wider text-black">
-                      ALLOW
-                    </span>
-                  </div>
-                </>
+          <div
+            className="flex min-w-0 items-center gap-3 border-t border-brand-border pt-4"
+            aria-label="Brand preview"
+          >
+            {brandLogoUrl.trim() && (
+              <img
+                src={brandLogoUrl.trim()}
+                alt=""
+                className="size-10 shrink-0 rounded-md object-contain"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="font-medium text-brand-text-primary">
+                {brandAppName.trim() || appName}
+              </p>
+              {brandSupportEmail.trim() && (
+                <p className="mt-1 text-sm text-brand-text-secondary">{brandSupportEmail.trim()}</p>
               )}
-            </AuthSplitShell>
+            </div>
           </div>
+        </div>
+        <div className="flex justify-end border-t border-brand-border pt-3 lg:col-span-2">
+          <Button
+            type="submit"
+            size="sm"
+            loading={savingPolicy}
+            disabled={!canEditPolicies || savingPolicy}
+          >
+            Save Auth &amp; Branding
+          </Button>
         </div>
       </form>
 
@@ -489,7 +425,7 @@ function AuthConfigFormInner({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {providers.map((p) => {
             const draft = providerDrafts[p.provider];
             if (!draft) return null;
