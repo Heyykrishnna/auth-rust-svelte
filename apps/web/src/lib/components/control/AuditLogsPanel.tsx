@@ -1,5 +1,7 @@
 'use client';
 
+import { PanelLoading } from './PanelLoading';
+
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { AuditLogEntryDto, EnvironmentKind } from '$lib/api/types';
@@ -33,7 +35,7 @@ export function AuditLogsPanel({ appId, envKind }: AuditLogsPanelProps) {
   const [total, setTotal] = useState(0);
   const limit = 30;
   const [offset, setOffset] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [queryText, setQueryText] = useState('');
   const [actorType, setActorType] = useState('all');
@@ -180,9 +182,7 @@ export function AuditLogsPanel({ appId, envKind }: AuditLogsPanelProps) {
       </form>
 
       {loading && logs.length === 0 ? (
-        <div className="rounded-xl border border-brand-border bg-brand-surface-card p-10 text-center text-sm text-brand-text-secondary">
-          Loading audit events...
-        </div>
+        <PanelLoading label="Loading audit events" />
       ) : logs.length === 0 ? (
         <div className="rounded-xl border border-brand-border bg-brand-surface-card p-10 text-center text-sm text-brand-text-secondary">
           No audit events match the active filters.
