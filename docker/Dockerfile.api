@@ -23,7 +23,8 @@ RUN cargo install cargo-watch --version 8.5.3 --locked
 
 FROM alpine:3.24 AS runtime
 
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
+ARG RUNTIME_CACHE_BUST=0
+RUN : "${RUNTIME_CACHE_BUST}" && apk upgrade --no-cache && apk add --no-cache ca-certificates
 
 WORKDIR /app
 
