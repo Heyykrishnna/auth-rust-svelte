@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '$lib/components/Button';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthSplitShell } from '$lib/components/AuthSplitShell';
 import { DeleteButton } from '$lib/components/DeleteButton';
@@ -90,8 +91,6 @@ export default function PortalLogoutPage() {
     <AuthSplitShell
       brandName="Signet"
       footerText="Signet Central Identity Provider · Session Control"
-      topActionLabel="Control Plane"
-      topActionHref="/control"
     >
       <h1 className="editorial-title">SSO Sessions</h1>
       <p className="editorial-subtitle">
@@ -184,14 +183,14 @@ export default function PortalLogoutPage() {
               <span className="text-xs text-zinc-400">
                 Global sign-out revokes all app sessions
               </span>
-              <button
+              <Button
                 type="button"
-                className="inline-flex min-h-10 shrink-0 danger-button items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-                disabled={busy}
                 onClick={() => void handleSignOut(true)}
+                variant="danger"
+                loading={busy}
               >
-                {busy ? '...' : 'SIGN OUT'}
-              </button>
+                Sign out
+              </Button>
             </div>
           </>
         )
