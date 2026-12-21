@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '$lib/components/Button';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -37,9 +38,10 @@ function PortalSignUpContent() {
     let active = true;
 
     async function loadTransaction() {
+      setTxContext(null);
       if (!txId) {
         if (!active) return;
-        setErrorMessage('Missing OIDC authorization transaction ID.');
+        setErrorMessage('Open the connected application and start sign-in there.');
         setLoading(false);
         return;
       }
@@ -125,7 +127,7 @@ function PortalSignUpContent() {
         <p className="editorial-subtitle">Loading registration session...</p>
       ) : !txContext ? (
         <>
-          <h1 className="editorial-title">Create Account</h1>
+          <h1 className="editorial-title">Signup link required</h1>
           <div className="editorial-alert" role="alert">
             {errorMessage || 'Invalid registration link.'}
           </div>
@@ -203,18 +205,14 @@ function PortalSignUpContent() {
                 />
               </div>
 
-              <p className="m-0 -mt-1 text-xs text-zinc-500">
+              <p className="m-0 -mt-1 text-xs text-brand-text-muted">
                 Password must be at least 8 characters, including a number and a special character.
               </p>
 
               <div className="editorial-actions-footer">
-                <button
-                  type="submit"
-                  className="inline-flex min-h-11 w-full shrink-0 action-button cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-                  disabled={submitting}
-                >
-                  {submitting ? '...' : 'Create account'}
-                </button>
+                <Button type="submit" full loading={submitting}>
+                  Create account
+                </Button>
 
                 <div className="text-center text-sm text-zinc-400">
                   Already have an account?{' '}
@@ -226,7 +224,7 @@ function PortalSignUpContent() {
                   </Link>
                 </div>
 
-                <p className="m-0 text-center text-xs text-zinc-500">
+                <p className="m-0 text-center text-xs text-brand-text-muted">
                   By creating an account, you agree to our Terms of Service and Privacy Policy.
                 </p>
               </div>
@@ -252,13 +250,9 @@ function PortalSignUpContent() {
                 >
                   Back to details
                 </button>
-                <button
-                  type="submit"
-                  className="inline-flex min-h-10 shrink-0 action-button items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-                  disabled={submitting}
-                >
-                  {submitting ? '...' : 'VERIFY'}
-                </button>
+                <Button type="submit" loading={submitting}>
+                  Verify
+                </Button>
               </div>
             </form>
           )}
