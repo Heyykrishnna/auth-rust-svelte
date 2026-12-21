@@ -119,20 +119,14 @@ export default function AdminPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-6 py-8 pb-16">
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 pb-16 sm:px-6">
         <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="mb-2">
-              <Badge variant="purple" size="sm">
-                Admin Role Required
-              </Badge>
-            </div>
-            <h1 className="mb-1 font-heading text-3xl font-bold tracking-tight text-brand-text-primary">
-              User Management Console
+            <h1 className="mb-1 font-display text-3xl font-bold tracking-tight text-brand-text-primary">
+              User management
             </h1>
             <p className="m-0 max-w-xl text-sm leading-relaxed text-brand-text-secondary">
-              Inspect registered platform accounts, review permissions, and manage user lifecycles
-              directly via the Rust API.
+              Review accounts, permissions and verification status.
             </p>
           </div>
 
@@ -157,6 +151,7 @@ export default function AdminPage() {
         <div className="relative mb-6 flex items-center">
           <input
             type="text"
+            aria-label="Search users"
             placeholder="Search users by name, email, or UUID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.currentTarget.value)}
@@ -182,9 +177,12 @@ export default function AdminPage() {
           }
         >
           {loading && users.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-brand-text-muted">
-              <div className="size-6 animate-spin rounded-full border-2 border-brand-lime border-r-transparent" />
-              <p className="m-0 text-sm">Querying Rust API for registered users...</p>
+            <div
+              role="status"
+              className="flex flex-col items-center gap-3 px-4 py-12 text-center text-brand-text-muted"
+            >
+              <div className="size-6 rounded-full border-2 border-brand-lime border-r-transparent motion-safe:animate-spin" />
+              <p className="m-0 text-sm">Loading accounts…</p>
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-brand-text-muted">
