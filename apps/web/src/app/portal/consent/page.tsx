@@ -29,9 +29,10 @@ function PortalConsentContent() {
     let active = true;
 
     async function loadTransaction() {
+      setTxContext(null);
       if (!txId) {
         if (!active) return;
-        setErrorMessage('Missing OIDC authorization transaction ID.');
+        setErrorMessage('Open the connected application and start sign-in there.');
         setLoading(false);
         return;
       }
