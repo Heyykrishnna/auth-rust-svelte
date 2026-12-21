@@ -34,7 +34,7 @@ function formatBucketLabel(iso: string, granularity: string): string {
 export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: AnalyticsPanelProps) {
   const [selectedWindow, setSelectedWindow] = useState<AnalyticsWindow>('7d');
   const [report, setReport] = useState<EnvironmentAnalyticsDto | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
@@ -93,9 +93,11 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
   const signInSuccessRate = report
     ? (() => {
         const total = report.summary.sign_in_success + report.summary.sign_in_failure;
-        return total === 0 ? 100 : Math.round((report.summary.sign_in_success / total) * 1000) / 10;
+        return total === 0
+          ? null
+          : Math.round((report.summary.sign_in_success / total) * 1000) / 10;
       })()
-    : 100;
+    : null;
 
   const maxAuthPoint =
     report && report.series.length > 0
@@ -140,7 +142,16 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSelectedWindow(item.id)}
+                aria-pressed={selectedWindow === item.id}
+                disabled={refreshing}
+                onClick={() => {
+                  if (selectedWindow !== item.id) {
+                    setLoading(true);
+                    setReport(null);
+                    setHoveredIdx(null);
+                    setSelectedWindow(item.id);
+                  }
+                }}
                 className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
                   selectedWindow === item.id
                     ? 'bg-brand-surface-raised text-brand-text-primary'
@@ -161,20 +172,31 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
       </SectionHeader>
 
       {loading && !report ? (
-        <div className="rounded-lg border border-brand-border bg-brand-surface-card p-8 text-center text-sm text-brand-text-secondary">
-          Loading environment analytics...
+        <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-3.5">
+          <span className="sr-only">Loading environment analytics…</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              aria-hidden="true"
+              className="min-h-28 space-y-4 task-surface p-5 motion-safe:animate-pulse"
+            >
+              <div className="h-3 w-1/2 rounded bg-brand-surface-alt" />
+              <div className="h-7 w-1/3 rounded bg-brand-surface-alt" />
+              <div className="h-3 w-2/3 rounded bg-brand-surface-alt" />
+            </div>
+          ))}
         </div>
       ) : report ? (
         <>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-3.5">
-            <article className="flex flex-col gap-1 task-surface border-[#d5d5d5] bg-[#f4f4f4] p-4 text-brand-surface">
-              <span className="text-xs tracking-wider text-[#545454] uppercase">
+            <article className="flex flex-col gap-1 task-surface p-4">
+              <span className="text-xs tracking-wider text-brand-text-secondary uppercase">
                 Daily Active Users
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-surface">
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
                 {report.summary.dau.toLocaleString()}
               </strong>
-              <span className="text-xs text-[#545454]">
+              <span className="text-xs text-brand-text-secondary">
                 MAU: {report.summary.mau.toLocaleString()}
               </span>
             </article>
@@ -183,7 +205,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <span className="text-xs tracking-wider text-brand-text-muted uppercase">
                 New Registrations
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-text-primary">
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
                 {report.summary.registrations.toLocaleString()}
               </strong>
               <span className="text-xs text-brand-text-secondary">Window: {report.window}</span>
@@ -193,8 +215,8 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <span className="text-xs tracking-wider text-brand-text-muted uppercase">
                 Sign-In Success Rate
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-text-primary">
-                {signInSuccessRate}%
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
+                {signInSuccessRate === null ? '—' : `${signInSuccessRate}%`}
               </strong>
               <span className="text-xs text-brand-text-secondary">
                 {report.summary.sign_in_success} ok / {report.summary.sign_in_failure} failed
@@ -205,7 +227,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <span className="text-xs tracking-wider text-brand-text-muted uppercase">
                 Active Sessions
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-text-primary">
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
                 {report.summary.active_sessions.toLocaleString()}
               </strong>
               <span className="text-xs text-brand-text-secondary">
@@ -217,7 +239,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <span className="text-xs tracking-wider text-brand-text-muted uppercase">
                 API Requests
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-text-primary">
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
                 {(
                   report.summary.client_api_requests + report.summary.backend_api_requests
                 ).toLocaleString()}
@@ -232,7 +254,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
               <span className="text-xs tracking-wider text-brand-text-muted uppercase">
                 Webhook Reliability
               </span>
-              <strong className="text-2xl leading-tight font-semibold text-brand-text-primary">
+              <strong className="text-3xl leading-tight font-semibold text-brand-text-primary tabular-nums">
                 {report.summary.webhook_success_rate}%
               </strong>
               <span className="text-xs text-brand-text-secondary">
@@ -255,7 +277,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                 </div>
                 <div className="flex gap-3 text-xs text-brand-text-secondary">
                   <span className="inline-flex items-center gap-1.5">
-                    <i className="inline-block size-2 rounded-xs bg-white" />
+                    <i className="inline-block size-2 rounded-xs bg-chart" />
                     Success
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -298,7 +320,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                           y={160 - okH}
                           width={barW}
                           height={Math.max(1, okH)}
-                          fill="#ffffff"
+                          fill="var(--color-chart)"
                         />
                       </g>
                     );
@@ -338,7 +360,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                 </div>
                 <div className="flex gap-3 text-xs text-brand-text-secondary">
                   <span className="inline-flex items-center gap-1.5">
-                    <i className="inline-block size-2 rounded-xs bg-white" />
+                    <i className="inline-block size-2 rounded-xs bg-chart" />
                     Client
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -376,7 +398,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                           y={160 - clientH}
                           width={barW}
                           height={Math.max(1, clientH)}
-                          fill="#e7e7e7"
+                          fill="var(--color-chart)"
                         />
                       </g>
                     );
@@ -418,7 +440,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                       </strong>
                     </div>
                     <div className="h-2 overflow-hidden rounded border border-brand-border bg-brand-surface">
-                      <div className="h-full bg-white" style={{ width: `${row.pct}%` }} />
+                      <div className="h-full bg-chart" style={{ width: `${row.pct}%` }} />
                     </div>
                   </div>
                 ))}
