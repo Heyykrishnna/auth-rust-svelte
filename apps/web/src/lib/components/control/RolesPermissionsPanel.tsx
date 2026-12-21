@@ -1,5 +1,7 @@
 'use client';
 
+import { PanelLoading } from './PanelLoading';
+
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { EnvironmentKind, EnvironmentPermissionDto, EnvironmentRoleDto } from '$lib/api/types';
@@ -24,7 +26,7 @@ const INPUT_CLASS =
 export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermissionsPanelProps) {
   const [permissions, setPermissions] = useState<EnvironmentPermissionDto[]>([]);
   const [roles, setRoles] = useState<EnvironmentRoleDto[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [scopeFilter, setScopeFilter] = useState<'all' | 'application' | 'organization'>('all');
   const [busy, setBusy] = useState(false);
 
@@ -251,7 +253,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
             </div>
 
             {loading ? (
-              <p className="m-0 text-xs text-brand-text-muted">Loading roles...</p>
+              <PanelLoading label="Loading roles" />
             ) : filteredRoles.length === 0 ? (
               <p className="m-0 text-xs text-brand-text-muted">
                 No roles match the selected scope.
