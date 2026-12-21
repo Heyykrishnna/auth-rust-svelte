@@ -1,12 +1,13 @@
 'use client';
 
+import { Button } from '../Button';
+import { PanelLoading } from './PanelLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dropdown } from '$lib/components/Dropdown';
 import { workspaceHref } from '$lib/control/navigation';
 import { SignetMark } from '$lib/components/SignetMark';
-import { addToast } from '$lib/components/Toast';
 import { SectionHeader } from '$lib/components/control/SectionHeader';
 import { OverviewPanel } from '$lib/components/control/OverviewPanel';
 import { AnalyticsPanel } from '$lib/components/control/AnalyticsPanel';
@@ -61,12 +62,14 @@ const sectionTitles: Record<SectionId, string> = {
 interface ApplicationConsoleProps {
   onCreateApplication: () => void;
   onSignOut: () => void;
+  signingOut: boolean;
   onRefreshApplications: () => Promise<void>;
 }
 
 export function ApplicationConsole({
   onCreateApplication,
   onSignOut,
+  signingOut,
   onRefreshApplications
 }: ApplicationConsoleProps) {
   const router = useRouter();
@@ -83,7 +86,8 @@ export function ApplicationConsole({
   const [providers, setProviders] = useState<OAuthProviderConfigDto[]>([]);
   const [credentials, setCredentials] = useState<CredentialSummaryDto[]>([]);
   const [domains, setDomains] = useState<ApplicationDomainDto[]>([]);
-  const [loadingEnv, setLoadingEnv] = useState(false);
+  const [loadingEnv, setLoadingEnv] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const activeRole = controlState.activeWorkspace?.role ?? 'viewer';
   const allowMutate = canMutateEnvironment(activeRole);
@@ -97,75 +101,44 @@ export function ApplicationConsole({
 
   const environmentRequestRef = useRef(0);
 
-  const loadActiveEnvironmentData = useCallback(async () => {
+  const fetchEnvironment = useCallback(async () => {
     const request = ++environmentRequestRef.current;
-    if (!appId) {
-      setOverview(null);
-      setProviders([]);
-      setCredentials([]);
-      setDomains([]);
-      return;
-    }
-    setLoadingEnv(true);
-    try {
-      const [ov, prov, creds, doms] = await Promise.all([
-        controlApi.getOverview(appId, environmentKind),
-        controlApi.listOAuthProviders(appId, environmentKind),
-        controlApi.listCredentials(appId, environmentKind),
-        controlApi.listDomains(appId, environmentKind)
-      ]);
-      if (request !== environmentRequestRef.current) return;
-      setOverview(ov);
-      setProviders(prov);
-      setCredentials(creds);
-      setDomains(doms);
-    } catch (err) {
-      if (request !== environmentRequestRef.current) return;
-      addToast(err instanceof Error ? err.message : 'Failed to load environment state', 'error');
-    } finally {
-      if (request === environmentRequestRef.current) setLoadingEnv(false);
-    }
-  }, [appId, environmentKind]);
-
-  useEffect(() => {
-    let active = true;
-    const request = ++environmentRequestRef.current;
-
-    async function run() {
-      if (!appId) {
-        setOverview(null);
-        setProviders([]);
-        setCredentials([]);
-        setDomains([]);
-        return;
-      }
-      setLoadingEnv(true);
-      try {
-        const [ov, prov, creds, doms] = await Promise.all([
-          controlApi.getOverview(appId, environmentKind),
-          controlApi.listOAuthProviders(appId, environmentKind),
-          controlApi.listCredentials(appId, environmentKind),
-          controlApi.listDomains(appId, environmentKind)
-        ]);
-        if (!active || request !== environmentRequestRef.current) return;
+    if (!appId) return;
+    return Promise.all([
+      controlApi.getOverview(appId, environmentKind),
+      controlApi.listOAuthProviders(appId, environmentKind),
+      controlApi.listCredentials(appId, environmentKind),
+      controlApi.listDomains(appId, environmentKind)
+    ])
+      .then(([ov, prov, creds, doms]) => {
+        if (request !== environmentRequestRef.current) return;
+        setLoadError('');
         setOverview(ov);
         setProviders(prov);
         setCredentials(creds);
         setDomains(doms);
-      } catch (err) {
-        if (!active || request !== environmentRequestRef.current) return;
-        addToast(err instanceof Error ? err.message : 'Failed to load environment state', 'error');
-      } finally {
-        if (active && request === environmentRequestRef.current) setLoadingEnv(false);
-      }
-    }
+      })
+      .catch((err: unknown) => {
+        if (request !== environmentRequestRef.current) return;
+        setLoadError(err instanceof Error ? err.message : 'Failed to load environment state');
+      })
+      .finally(() => {
+        if (request === environmentRequestRef.current) setLoadingEnv(false);
+      });
+  }, [appId, environmentKind]);
 
-    void run();
+  useEffect(() => {
+    void fetchEnvironment();
     return () => {
-      active = false;
       environmentRequestRef.current += 1;
     };
-  }, [appId, environmentKind]);
+  }, [fetchEnvironment]);
+
+  async function loadActiveEnvironmentData() {
+    setLoadingEnv(true);
+    setLoadError('');
+    await fetchEnvironment();
+  }
 
   useEffect(() => {
     document.title = `${sectionTitles[activeSection]} — Signet Control Plane`;
@@ -216,25 +189,27 @@ export function ApplicationConsole({
     }`;
 
   return (
-    <div className="workspace-theme grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary min-[961px]:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary min-[961px]:grid-cols-[15rem_minmax(0,1fr)]">
       <button
         type="button"
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] min-[961px]:hidden ${
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ease-out min-[961px]:hidden ${
           mobileSidebarOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
+        tabIndex={-1}
+        aria-hidden="true"
         aria-label="Dismiss navigation"
         onClick={closeSidebar}
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-66 flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface-card p-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
-          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 flex w-66 flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface p-4 transition-transform duration-250 ease-drawer min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full max-[961px]:invisible'
         }`}
         aria-label="Control Plane navigation"
       >
         <div className="flex items-center justify-between px-1.5">
           <Link
-            className="flex items-center gap-2 rounded text-[0.95rem] font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand-lime"
+            className="flex items-center gap-2 rounded font-display text-2xl font-semibold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-brand-lime"
             href={workspaceHref(controlState.activeWorkspace?.id)}
             aria-label="Signet workspace applications"
           >
@@ -254,7 +229,9 @@ export function ApplicationConsole({
 
         <div className="flex flex-col gap-3 border-b border-brand-border pb-4">
           <div className="grid min-w-0 gap-1.5">
-            <span className="text-xs font-medium text-brand-text-secondary">Workspace</span>
+            <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
+              Workspace
+            </span>
             <Dropdown
               label="Workspace selector"
               value={controlState.activeWorkspace?.id ?? ''}
@@ -272,7 +249,9 @@ export function ApplicationConsole({
 
           <div className="flex min-w-0 items-end gap-2">
             <div className="grid min-w-0 flex-1 gap-1.5">
-              <span className="text-xs font-medium text-brand-text-secondary">Application</span>
+              <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
+                Application
+              </span>
               <Dropdown
                 label="Application selector"
                 value={controlState.activeApplication?.application.id ?? ''}
@@ -342,7 +321,7 @@ export function ApplicationConsole({
 
         <nav className="flex flex-1 flex-col gap-4" aria-label="Dashboard sections">
           <div className="flex flex-col gap-0.5">
-            <span className="px-2 pb-1 text-[0.66rem] tracking-widest text-brand-text-secondary uppercase">
+            <span className="px-2 pb-1 font-mono text-[11px] tracking-widest text-brand-text-secondary uppercase">
               Workspace
             </span>
             <button
@@ -408,7 +387,7 @@ export function ApplicationConsole({
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <span className="px-2 pb-1 text-[0.66rem] tracking-widest text-brand-text-secondary uppercase">
+            <span className="px-2 pb-1 font-mono text-[11px] tracking-widest text-brand-text-secondary uppercase">
               Directory
             </span>
             <button
@@ -464,7 +443,7 @@ export function ApplicationConsole({
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <span className="px-2 pb-1 text-[0.66rem] tracking-widest text-brand-text-secondary uppercase">
+            <span className="px-2 pb-1 font-mono text-[11px] tracking-widest text-brand-text-secondary uppercase">
               Security
             </span>
             <button
@@ -531,21 +510,17 @@ export function ApplicationConsole({
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                className="inline-flex min-h-8 shrink-0 danger-button items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold"
-                onClick={onSignOut}
-              >
+              <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut}>
                 Sign out
-              </button>
+              </Button>
             </>
           )}
         </div>
       </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-brand-border bg-brand-surface/95 backdrop-blur">
-          <div className="flex min-h-14 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="min-w-0 bg-brand-surface-input lg:my-2 lg:me-2 lg:rounded-2xl lg:border lg:border-brand-border">
+        <header className="sticky top-0 z-30 border-b border-brand-border bg-brand-surface-input lg:rounded-t-2xl">
+          <div className="flex min-h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuButtonRef}
@@ -613,15 +588,26 @@ export function ApplicationConsole({
             </div>
           )}
 
-          <div
-            key={activeSection}
-            className="grid w-full min-w-0 panel-transition grid-cols-1 gap-5 sm:gap-6"
-          >
+          <div key={activeSection} className="grid w-full min-w-0 grid-cols-1 gap-5 sm:gap-6">
             {!controlState.activeApplication || !controlState.activeEnvironment ? (
               <SectionHeader
                 title={sectionTitles[activeSection]}
                 description="This application has no available environments."
               />
+            ) : loadError && ['overview', 'auth', 'keys'].includes(activeSection) ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 task-surface p-5"
+              >
+                <p className="text-sm text-brand-danger-text">{loadError}</p>
+                <Button size="sm" onClick={() => void loadActiveEnvironmentData()}>
+                  Retry
+                </Button>
+              </div>
+            ) : loadingEnv &&
+              !overview &&
+              (activeSection === 'auth' || activeSection === 'keys') ? (
+              <PanelLoading label={'Loading ' + sectionTitles[activeSection]} />
             ) : activeSection === 'overview' ? (
               <OverviewPanel
                 overview={overview}
