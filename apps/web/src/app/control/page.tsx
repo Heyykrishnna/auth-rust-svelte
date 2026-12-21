@@ -28,7 +28,7 @@ function ControlPageContent() {
 
   const [create, setCreate] = useState<'workspace' | 'application' | null>(null);
   const [loadedWorkspace, setLoadedWorkspace] = useState<string>();
-  const [loadingApplications, setLoadingApplications] = useState(false);
+  const [loadingApplications, setLoadingApplications] = useState(true);
   const [applicationsError, setApplicationsError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const loadRequestRef = useRef(0);
@@ -162,7 +162,7 @@ function ControlPageContent() {
     try {
       await controlApi.signOut();
       setDeveloper(null);
-      router.push('/control/login');
+      router.replace('/control/login');
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Could not sign out.', 'error');
     } finally {
@@ -170,15 +170,34 @@ function ControlPageContent() {
     }
   }
 
+  if (
+    workspaceId &&
+    requestedApp &&
+    !applicationsError &&
+    (!loadedWorkspace ||
+      loadedWorkspace !== workspaceId ||
+      (appId && controlState.selectedAppId !== appId))
+  ) {
+    return (
+      <div
+        role="status"
+        className="flex min-h-dvh items-center justify-center gap-3 text-sm text-brand-text-secondary"
+      >
+        <span className="spinner" aria-hidden="true" />
+        Opening application…
+      </div>
+    );
+  }
   return (
     <>
       {appId &&
       controlState.selectedAppId === appId &&
       controlState.activeWorkspace?.id === workspaceId ? (
         <ApplicationConsole
-          key={appId}
+          key={appId + controlState.selectedEnvKind}
           onCreateApplication={() => setCreate('application')}
           onSignOut={() => void signOut()}
+          signingOut={signingOut}
           onRefreshApplications={async () => {
             if (workspaceId) await loadApplications(workspaceId);
           }}
@@ -205,7 +224,7 @@ function ControlPageContent() {
 
       {(create === 'workspace' ||
         (create === 'application' && workspace && canMutateEnvironment(workspace.role))) && (
-        <div className="workspace-theme">
+        <div>
           <CreateWorkspaceResource
             workspaceId={create === 'application' ? workspaceId : undefined}
             onApplicationCreated={handleApplicationCreated}
@@ -222,8 +241,11 @@ export default function ControlPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0b0c0e] text-sm text-zinc-400">
-          <span role="status">Loading your workspaces…</span>
+        <div className="grid min-h-dvh place-items-center bg-brand-surface text-sm text-brand-text-secondary">
+          <span role="status" className="flex items-center gap-3">
+            <span aria-hidden="true" className="spinner" />
+            Loading your workspaces…
+          </span>
         </div>
       }
     >
