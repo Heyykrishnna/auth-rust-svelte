@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '$lib/components/Button';
 import { CopyButton } from '$lib/components/CopyButton';
 import { Modal } from '$lib/components/Modal';
 import { addToast } from '$lib/components/Toast';
+import { workspaceAuthHref } from '$lib/control/navigation';
 import { controlApi } from '$lib/api/control';
 import { ApiError } from '$lib/api/client';
 import {
@@ -17,49 +18,25 @@ import {
 
 export default function ControlLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const controlState = useControlStore();
   const isLoginRoute = pathname.startsWith('/control/login');
 
-  const [initializing, setInitializing] = useState(!isLoginRoute);
+  return isLoginRoute ? children : <WorkspaceSession>{children}</WorkspaceSession>;
+}
+
+function WorkspaceSession({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const controlState = useControlStore();
+  const [attempt, setAttempt] = useState(0);
+  const [initializing, setInitializing] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const hydrateControlPlane = useCallback(async () => {
-    setInitializing(true);
-    setLoadError('');
-    try {
-      const [developer, workspaces] = await Promise.all([
-        controlApi.me(),
-        controlApi.listWorkspaces()
-      ]);
-      setDeveloper(developer);
-      setWorkspaces(workspaces);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        setDeveloper(null);
-        const search = typeof window !== 'undefined' ? window.location.search : '';
-        const returnTo = `${pathname}${search}`;
-        router.replace(`/control/login?${new URLSearchParams({ returnTo })}`);
-      } else {
-        setLoadError(err instanceof Error ? err.message : 'Could not load your workspaces.');
-      }
-    } finally {
-      setInitializing(false);
-    }
-  }, [pathname, router]);
-
   useEffect(() => {
-    if (isLoginRoute) return;
     let active = true;
-
     async function run() {
-      setInitializing(true);
-      setLoadError('');
       try {
-        const [developer, workspaces] = await Promise.all([
-          controlApi.me(),
-          controlApi.listWorkspaces()
-        ]);
+        const developer = await controlApi.me();
+        if (!active) return;
+        const workspaces = await controlApi.listWorkspaces();
         if (!active) return;
         setDeveloper(developer);
         setWorkspaces(workspaces);
@@ -67,22 +44,20 @@ export default function ControlLayout({ children }: { children: ReactNode }) {
         if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           setDeveloper(null);
-          const search = typeof window !== 'undefined' ? window.location.search : '';
-          const returnTo = `${pathname}${search}`;
-          router.replace(`/control/login?${new URLSearchParams({ returnTo })}`);
-        } else {
-          setLoadError(err instanceof Error ? err.message : 'Could not load your workspaces.');
+          router.replace(
+            workspaceAuthHref('signin', window.location.pathname + window.location.search)
+          );
+          return;
         }
-      } finally {
-        if (active) setInitializing(false);
+        setLoadError(err instanceof Error ? err.message : 'Could not load your workspaces.');
       }
+      setInitializing(false);
     }
-
     void run();
     return () => {
       active = false;
     };
-  }, [isLoginRoute, pathname, router]);
+  }, [attempt, router]);
 
   async function copyText(text: string, label: string) {
     try {
@@ -95,22 +70,31 @@ export default function ControlLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {isLoginRoute ? (
-        <div className="workspace-theme">{children}</div>
-      ) : initializing ? (
-        <div className="flex min-h-screen items-center justify-center bg-[#0b0c0e] text-sm text-zinc-400">
-          <span role="status">Loading your workspaces…</span>
+      {initializing ? (
+        <div className="grid min-h-dvh place-items-center bg-brand-surface text-sm text-brand-text-secondary">
+          <span role="status" className="flex items-center gap-3">
+            <span aria-hidden="true" className="spinner" />
+            Loading your workspaces…
+          </span>
         </div>
       ) : loadError ? (
-        <div className="workspace-theme grid min-h-dvh content-center justify-items-center gap-4 bg-brand-surface p-6 text-brand-text-primary">
+        <div className="grid min-h-dvh content-center justify-items-center gap-4 bg-brand-surface p-6 text-brand-text-primary">
           <p role="alert">{loadError}</p>
-          <Button onClick={() => void hydrateControlPlane()}>Try again</Button>
+          <Button
+            onClick={() => {
+              setLoadError('');
+              setInitializing(true);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Try again
+          </Button>
         </div>
       ) : (
         children
       )}
 
-      <div className="workspace-theme">
+      <div>
         <Modal
           open={controlState.revealedSecret !== null}
           title={controlState.revealedSecret?.title ?? 'One-Time Secret Key'}
