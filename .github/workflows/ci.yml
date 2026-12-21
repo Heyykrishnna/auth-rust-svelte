@@ -134,8 +134,11 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          pull: true
           push: false
           load: true
+          build-args: |
+            RUNTIME_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
           tags: ${{ matrix.image }}:ci-check
@@ -186,6 +189,8 @@ jobs:
           context: .
           file: docker/Dockerfile.api
           push: true
+          build-args: |
+            RUNTIME_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=auth-api
           tags: ${{ steps.images.outputs.prefix }}/auth-api:sha-${{ github.sha }}
       - name: Publish web image
@@ -194,5 +199,7 @@ jobs:
           context: .
           file: docker/Dockerfile.web
           push: true
+          build-args: |
+            RUNTIME_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=web
           tags: ${{ steps.images.outputs.prefix }}/web:sha-${{ github.sha }}

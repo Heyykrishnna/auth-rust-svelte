@@ -89,9 +89,12 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          pull: true
           push: false
           load: true
           tags: ${{ matrix.image }}:scan
+          build-args: |
+            RUNTIME_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
       - name: Scan container
