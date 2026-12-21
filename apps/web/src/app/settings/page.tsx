@@ -122,25 +122,24 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 pb-20 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 pb-20 sm:px-6">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="mb-1 font-heading text-3xl font-bold tracking-tight text-brand-text-primary">
+          <h1 className="mb-1 font-display text-3xl font-bold tracking-tight text-brand-text-primary">
             Account Settings &amp; Security
           </h1>
           <p className="m-0 text-sm text-brand-text-secondary">
-            Manage your profile identity, cryptographic credentials, connected sessions, and
-            automated threat defenses.
+            Update your profile, sign-in methods and active sessions.
           </p>
         </div>
 
         {summaryLoading ? (
-          <div className="flex shrink-0 items-center gap-2 rounded-lg border border-brand-border bg-brand-surface-card p-2 px-3 text-xs text-brand-text-muted">
-            Syncing security state...
+          <div className="flex shrink-0 items-center gap-2 rounded-lg border border-brand-border bg-brand-surface-card px-3 py-2 text-xs text-brand-text-muted">
+            <span className="spinner" aria-hidden="true" /> Checking security…
           </div>
         ) : (
           summary && (
-            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-brand-border bg-brand-surface-card p-2 px-3">
+            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-brand-border bg-brand-surface-card px-3 py-2">
               <span className="text-xs text-brand-text-secondary">Security Health:</span>
               <Badge
                 variant={
