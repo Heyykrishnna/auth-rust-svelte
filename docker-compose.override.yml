@@ -11,6 +11,7 @@ services:
       - cargo_git:/usr/local/cargo/git
       - target_cache:/app/target
     environment:
+      CARGO_INCREMENTAL: "0"
       RUST_LOG: auth_api=trace,tower_http=trace,sqlx=debug
 
   web:
