@@ -14,6 +14,14 @@
   font-display: optional;
 }
 
+@font-face {
+  font-family: 'landing-jetbrains-mono';
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 800;
+  font-display: optional;
+}
+
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
