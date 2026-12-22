@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CapabilitySection } from '$lib/components/CapabilitySection';
 import { IdentityFlow } from '$lib/components/IdentityFlow';
+import { LandingFooter } from '$lib/components/LandingFooter';
 import { SecuritySection } from '$lib/components/SecuritySection';
 import { StackSection } from '$lib/components/StackSection';
 import { SignetLogo } from '$lib/components/SignetLogo';
@@ -416,9 +417,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-
         <CapabilitySection />
-
         <StackSection />
         <SecuritySection />
         <IdentityFlow />
@@ -505,7 +504,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-<section id="faq" className="scroll-mt-16 py-10 sm:py-16">
+        <section id="faq" className="scroll-mt-16 py-10 sm:py-16">
           <div className="mx-auto max-w-2xl px-5 sm:px-8">
             <h2 className="text-center font-heading text-[clamp(1.75rem,3.4vw,2.25rem)] leading-[1.12] font-medium tracking-[-0.03em] text-zinc-900">
               Questions
@@ -528,62 +527,9 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-
-        <section className="border-t border-zinc-200/80 py-16 sm:py-20">
-          <div className="mx-auto max-w-xl px-5 text-center sm:px-8">
-            <h2 className="font-heading text-[clamp(1.75rem,3.4vw,2.4rem)] leading-[1.1] font-medium tracking-[-0.03em] text-zinc-900">
-              Start with a clean workspace.
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-500 sm:text-base">
-              Create your developer account, register an application, and keep development and
-              production keys apart from day one.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/control/login?mode=signup"
-                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#005dd1] bg-[#0070f3] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-150 ease-out hover:bg-[#0062d6] focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
-              >
-                Create Workspace
-              </Link>
-              <Link
-                href="/control/login"
-                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,scale] duration-150 ease-out hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
-              >
-                Sign In
-              </Link>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <footer className="border-t border-zinc-200/80 bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-xs text-zinc-400 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3">
-            <SignetLogo variant="dark" height={16} />
-            <span>Authentication infrastructure for every application.</span>
-          </div>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/control"
-              className="text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-[#0070f3]"
-            >
-              Control Plane
-            </Link>
-            <Link
-              href="/control/login"
-              className="text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-[#0070f3]"
-            >
-              Sign In
-            </Link>
-            <a
-              href="#capabilities"
-              className="text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-[#0070f3]"
-            >
-              Capabilities
-            </a>
-          </div>
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   );
 }
