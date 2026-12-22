@@ -73,24 +73,23 @@ export function ToastItem({
     const timer = setInterval(() => {
       const now = performance.now();
       if (!hovered && !focused) {
-        setRemaining((prev) => {
-          const next = Math.max(0, prev - (now - previous));
-          if (next === 0) {
-            clearInterval(timer);
-            setTimeout(onDismiss, 0);
-          }
-          return next;
-        });
+        setRemaining((prev) => Math.max(0, prev - (now - previous)));
       }
       previous = now;
     }, 80);
 
     return () => clearInterval(timer);
-  }, [duration, hovered, focused, onDismiss]);
+  }, [duration, hovered, focused]);
+
+  useEffect(() => {
+    if (duration > 0 && remaining === 0) {
+      onDismiss();
+    }
+  }, [duration, remaining, onDismiss]);
 
   return (
     <li
-      className="pointer-events-auto relative isolate min-w-0 overflow-hidden rounded-xl border border-brand-border bg-[#181818] text-white shadow-2xl transition-[opacity,transform] transition-colors duration-200 ease-out motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0"
+      className={`pointer-events-auto relative isolate min-w-0 overflow-hidden rounded-xl border ${style.border} bg-[#181818] text-white shadow-2xl transition-[opacity,transform,color,background-color,border-color] duration-200 ease-out motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0`}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
