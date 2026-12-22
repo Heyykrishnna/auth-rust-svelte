@@ -12,6 +12,9 @@ describe('Landing page', () => {
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
 
+    const panel = document.getElementById(triggers[0].getAttribute('aria-controls') ?? '');
+    expect(panel).toHaveAttribute('inert');
+    expect(panel).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(triggers[0]);
     expect(triggers[0]).toHaveAttribute('aria-expanded', 'true');
     expect(faq.getByRole('region', { name: /What is Signet\?/i })).toBeVisible();
@@ -19,6 +22,9 @@ describe('Landing page', () => {
     fireEvent.click(triggers[1]);
     expect(triggers[0]).toHaveAttribute('aria-expanded', 'false');
     expect(triggers[1]).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveAttribute('inert');
+    expect(faq.getAllByRole('region')).toHaveLength(1);
 
     fireEvent.keyDown(triggers[1], { key: 'Escape' });
     expect(triggers[1]).toHaveAttribute('aria-expanded', 'false');
@@ -27,6 +33,11 @@ describe('Landing page', () => {
     expect(triggers[2]).toHaveAttribute('aria-expanded', 'true');
     fireEvent.mouseDown(document.body);
     expect(triggers[2]).toHaveAttribute('aria-expanded', 'false');
+    for (let i = 0; i < 3; i++) fireEvent.click(triggers[0], { detail: 1 });
+    expect(faq.getByRole('region')).toBe(panel);
+    expect(panel).not.toHaveAttribute('inert');
+    fireEvent.click(triggers[0], { detail: 1 });
+    expect(faq.queryByRole('region')).toBeNull();
   });
 
   it('links the footer to landing sections and workspace pages', () => {
