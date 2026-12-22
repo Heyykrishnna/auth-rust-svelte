@@ -9,7 +9,7 @@ export type StackItem = {
   color: string;
 };
 
-function BrandFill({ icon }: { icon: StackItem['icon'] }) {
+export function BrandFill({ icon }: { icon: StackItem['icon'] }) {
   if (icon === 'google')
     return (
       <g transform="scale(.5)">
