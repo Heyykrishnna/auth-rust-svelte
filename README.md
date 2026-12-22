@@ -132,6 +132,8 @@ curl --fail http://localhost:8080/ready
 
 Use [workspace sign-in](http://localhost:3000/control/login) or [create a workspace](http://localhost:3000/control/login?mode=signup). The legacy paths `/login` and `/register` lead to those same workspace forms. In a workspace, use **Applications** to create or open an application, **Team** to manage access for registered developer accounts, and **Settings** to view the workspace ID or rename the workspace as an owner or admin. To test customer registration and sign-in, start an OIDC authorization request from a connected application using `/oauth2/authorize` and its registered callback. Opening the hosted portal directly does not start a transaction.
 
+The Compose API health check uses `/ready`. If `checks.signing_key` reports an error while PostgreSQL is healthy, check that the database and `SIGNING_KEY_KEK` belong to the same backup. Preserve the database and restore its matching configuration before retrying. See [disaster recovery](docs/disaster-recovery.md).
+
 ### 4. Run the webhook worker when needed
 
 The default Compose stack does not start a worker service. With the API and database running, start the packaged worker separately:
@@ -267,7 +269,7 @@ TEST_DATABASE_URL=postgres://authuser:authpassword@127.0.0.1:5432/authdb_test \
   -- --ignored --test-threads=1
 ```
 
-These tests apply migrations and mutate database state, including signing-key cleanup. Run one integration suite at a time against a given database. The test Redis endpoint differs from the password-protected Compose development instance.
+Live tests verify that the connected database name ends in `_test` before running fixtures. Use a disposable database because the suites delete signing keys, webhook endpoints and outbox records. Run one integration suite at a time against a given database. The test Redis endpoint differs from the password-protected Compose development instance.
 
 ### Security and infrastructure checks
 
