@@ -105,7 +105,12 @@ describe('Landing page', () => {
     expect(feedbackSection).not.toBeNull();
     expect(faqSection).not.toBeNull();
     expect(feedbackSection?.nextElementSibling).toBe(faqSection);
-    expect(integrations.nextElementSibling).toBe(feedbackSection);
+    const securitySection = screen.getByRole('region', { name: 'Protect your workspace account' });
+    expect(integrations.nextElementSibling).toBe(securitySection);
+    const flow = screen.getByRole('region', { name: 'From sign-in to webhook' });
+    expect(securitySection.nextElementSibling).toBe(flow);
+    expect(within(flow).getAllByRole('article')).toHaveLength(3);
+    expect(flow.nextElementSibling).toBe(feedbackSection);
     expect(screen.queryByText(/Built for production auth/i)).toBeNull();
     expect(screen.getAllByText('/v1/control').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('/v1/client').length).toBeGreaterThanOrEqual(1);
