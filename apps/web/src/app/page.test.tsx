@@ -3,6 +3,28 @@ import { describe, expect, it } from 'vitest';
 import HomePage from './page';
 
 describe('Landing page', () => {
+  it('switches sign-in examples and dismisses interactive capability previews', () => {
+    render(<HomePage />);
+    const capabilities = within(screen.getByRole('region', { name: 'Core Capabilities' }));
+    const flows = within(capabilities.getByRole('group', { name: 'Sign-in flows' }));
+    for (const label of ['Google', 'GitHub', 'TOTP', 'Consent', 'PKCE']) {
+      const option = flows.getByRole('button', { name: label });
+      fireEvent.click(option);
+      expect(flows.getAllByRole('button', { pressed: true })).toEqual([option]);
+    }
+    const previews = capabilities.getAllByRole('button', { name: /^Preview/ });
+    expect(previews).toHaveLength(5);
+    for (const button of previews) {
+      fireEvent.click(button);
+      expect(button.closest('article')).toHaveAttribute('data-active', 'true');
+      fireEvent.keyDown(button, { key: 'Escape' });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(button);
+      fireEvent.blur(button);
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
   it('places one decorative pattern behind the capability grid', () => {
     render(<HomePage />);
     const section = screen.getByRole('region', { name: 'Core Capabilities' });
