@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { CapabilitySection } from '$lib/components/CapabilitySection';
+import { IdentityFlow } from '$lib/components/IdentityFlow';
+import { SecuritySection } from '$lib/components/SecuritySection';
 import { StackSection } from '$lib/components/StackSection';
 import { SignetLogo } from '$lib/components/SignetLogo';
 
@@ -418,16 +420,17 @@ export default function HomePage() {
         <CapabilitySection />
 
         <StackSection />
-
-        <section id="feedback" className="border-t border-zinc-200/80 py-16 sm:py-24">
+        <SecuritySection />
+        <IdentityFlow />
+        <section id="feedback" className="scroll-mt-16 py-10 sm:py-16">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="mx-auto max-w-2xl text-center font-heading text-[clamp(2rem,4.5vw,3.35rem)] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-zinc-900">
+            <h2 className="mx-auto max-w-xl text-center font-heading text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.12] font-medium tracking-[-0.03em] text-balance text-zinc-900">
               See why teams
               <br />
               build with Signet
             </h2>
 
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:mt-10 md:grid-cols-3">
               {feedbackRowOne.map((item) => (
                 <FeedbackCard key={item.author} {...item} />
               ))}
@@ -502,13 +505,12 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-
-        <section id="faq" className="border-t border-zinc-200/80 py-16 sm:py-24">
+<section id="faq" className="scroll-mt-16 py-10 sm:py-16">
           <div className="mx-auto max-w-2xl px-5 sm:px-8">
             <h2 className="text-center font-heading text-[clamp(1.75rem,3.4vw,2.25rem)] leading-[1.12] font-medium tracking-[-0.03em] text-zinc-900">
               Questions
             </h2>
-            <div className="mt-10 divide-y divide-zinc-200 border-y border-zinc-200">
+            <div className="mt-8 divide-y divide-zinc-200 border-y border-zinc-200 sm:mt-10">
               {faqs.map((item) => (
                 <details key={item.question} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-900 focus-visible:outline-[#0070f3] sm:text-base">
