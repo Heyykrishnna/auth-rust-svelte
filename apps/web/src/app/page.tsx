@@ -155,14 +155,14 @@ function FeedbackCard({
 }) {
   const cardClass =
     tone === 'accent'
-      ? 'border-[#0055c9] bg-[#0070f3] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+      ? 'border-[#0055c9] bg-[#0062d6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
       : tone === 'dark'
         ? 'border-zinc-800 bg-zinc-900 text-white'
         : 'border-zinc-200/90 bg-zinc-100/80 text-zinc-900';
 
-  const quoteClass = tone === 'light' ? 'text-zinc-600' : 'text-white/90';
+  const quoteClass = tone === 'light' ? 'text-zinc-700' : 'text-white';
   const roleClass =
-    tone === 'accent' ? 'text-white/75' : tone === 'dark' ? 'text-zinc-400' : 'text-zinc-500';
+    tone === 'accent' ? 'text-white' : tone === 'dark' ? 'text-zinc-300' : 'text-zinc-600';
   const avatarClass =
     tone === 'accent'
       ? 'bg-white/20 text-white'
@@ -198,7 +198,7 @@ export default function HomePage() {
   return (
     <div
       id="top"
-      className="min-h-dvh w-full bg-white font-sans text-zinc-900 [--font-heading:landing-manrope,system-ui,sans-serif] [--font-mono:landing-jetbrains-mono,monospace] [--font-sans:landing-inter,system-ui,sans-serif]"
+      className="min-h-dvh w-full bg-white font-sans text-zinc-900 [--color-text-muted:currentColor] [--font-heading:landing-manrope,system-ui,sans-serif] [--font-mono:landing-jetbrains-mono,monospace] [--font-sans:landing-inter,system-ui,sans-serif]"
     >
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
@@ -213,7 +213,7 @@ export default function HomePage() {
           <div className="flex items-center justify-end gap-4">
             <Link
               href="/control/login"
-              className="hidden text-[13px] font-medium text-zinc-500 transition-colors duration-150 ease-out hover:text-zinc-900 focus-visible:outline-[#0070f3] md:inline-block"
+              className="hidden text-[13px] font-medium text-zinc-600 transition-colors duration-150 ease-out hover:text-zinc-900 focus-visible:outline-[#0070f3] md:inline-block"
             >
               Sign In
             </Link>
@@ -230,7 +230,7 @@ export default function HomePage() {
       <main>
         <section className="overflow-hidden pt-10 sm:pt-16">
           <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
-            <p className="text-[13px] font-medium tracking-tight text-zinc-500">
+            <p className="text-[13px] font-medium tracking-tight text-zinc-600">
               Identity Infrastructure For Developers
             </p>
             <h1 className="mx-auto mt-5 max-w-3xl font-heading text-[clamp(1.625rem,8vw,2.25rem)] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-zinc-800 sm:text-[clamp(2.25rem,5.4vw,4.15rem)]">
@@ -238,7 +238,7 @@ export default function HomePage() {
               <br />
               built for modern apps.
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-[15px] leading-[1.6] text-zinc-500 sm:text-base">
+            <p className="mx-auto mt-5 max-w-md text-[15px] leading-[1.6] text-zinc-600 sm:text-base">
               One workspace. Isolated development and production environments with OIDC, sessions,
               and webhooks included.
             </p>
@@ -427,7 +427,7 @@ export default function HomePage() {
 
               <div className="relative flex flex-col items-center justify-center overflow-hidden p-8 text-center sm:p-12">
                 <SubtleStripePattern id="security-isolation-stripes" />
-                <div className="relative z-10 inline-flex items-center gap-2 text-xs font-medium tracking-tight text-zinc-500">
+                <div className="relative z-10 inline-flex items-center gap-2 text-xs font-medium tracking-tight text-zinc-600">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 16 16"
@@ -446,7 +446,7 @@ export default function HomePage() {
                 <p className="relative z-10 mt-4 max-w-md font-heading text-[clamp(1.45rem,2.5vw,2.05rem)] leading-[1.16] font-medium tracking-[-0.03em] text-zinc-900">
                   &ldquo;Separate Keys Without Separate Auth Stacks&rdquo;
                 </p>
-                <p className="relative z-10 mt-5 text-xs font-medium text-zinc-500">
+                <p className="relative z-10 mt-5 text-xs font-medium text-zinc-600">
                   Argon2id · ES256 JWKS · PostgreSQL RLS
                 </p>
               </div>
@@ -472,7 +472,7 @@ export default function HomePage() {
 
               <div className="relative flex flex-col items-center justify-center overflow-hidden p-8 text-center sm:p-12">
                 <SubtleStripePattern id="control-plane-stripes" />
-                <p className="relative z-10 inline-flex items-center gap-2 text-xs font-medium tracking-tight text-zinc-500">
+                <p className="relative z-10 inline-flex items-center gap-2 text-xs font-medium tracking-tight text-zinc-600">
                   Developer Control Plane
                 </p>
                 <p className="relative z-10 mt-4 max-w-md font-heading text-[clamp(1.45rem,2.5vw,2.05rem)] leading-[1.16] font-medium tracking-[-0.03em] text-zinc-900">

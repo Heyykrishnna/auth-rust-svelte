@@ -155,7 +155,7 @@ export function LandingFooter() {
             >
               {groups.map(({ title, links }) => (
                 <div key={title}>
-                  <h2 className="mb-2 font-sans text-sm font-medium tracking-normal text-zinc-500">
+                  <h2 className="mb-2 font-sans text-sm font-medium tracking-normal text-zinc-600">
                     {title}
                   </h2>
                   <ul className="grid justify-items-end">
