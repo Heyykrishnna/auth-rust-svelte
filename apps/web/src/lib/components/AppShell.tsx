@@ -15,7 +15,9 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const isLandingRoute = pathname === '/';
   const isFullBleedRoute =
+    isLandingRoute ||
     pathname.startsWith('/control') ||
     pathname.startsWith('/portal') ||
     pathname === '/login' ||
@@ -23,15 +25,21 @@ export function AppShell({
 
   useEffect(() => {
     syncServerUser(initialUser);
-    if (!isFullBleedRoute && pathname !== '/') void initAuth();
-  }, [initialUser, isFullBleedRoute, pathname]);
+    if (!isFullBleedRoute) void initAuth();
+  }, [initialUser, isFullBleedRoute]);
 
   return (
     <InitialAuthContext.Provider value={initialUser}>
-      {isFullBleedRoute ? (
-        <div className="min-h-dvh w-full">{children}</div>
+      {isLandingRoute ? (
+        <div className="min-h-dvh w-full bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-zinc-900 scheme-light">
+          {children}
+        </div>
+      ) : isFullBleedRoute ? (
+        <div className="min-h-dvh w-full bg-brand-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-brand-text-primary">
+          {children}
+        </div>
       ) : (
-        <div className="relative z-10 flex min-h-dvh flex-col">
+        <div className="relative z-10 flex min-h-dvh flex-col bg-brand-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-brand-text-primary">
           <Navbar initialUser={initialUser} />
           <main className="flex flex-1 flex-col">{children}</main>
           <footer className="border-t border-brand-border bg-brand-surface px-6 py-5 text-center text-xs text-brand-text-subtle">
