@@ -9,7 +9,6 @@ import {
   type ReactNode,
   type PointerEvent
 } from 'react';
-import { clsx } from 'clsx';
 
 interface Playback {
   active: number | null;
@@ -170,33 +169,4 @@ export function usePreviewStep(step?: number) {
       }
     }
   };
-}
-
-export function SequenceCard({
-  step,
-  className,
-  children
-}: {
-  step: number;
-  className: string;
-  children: ReactNode;
-}) {
-  const { active, events, select } = usePreviewStep(step);
-  return (
-    <article
-      data-step={step}
-      data-active={active}
-      {...events}
-      onFocus={() => select(true)}
-      onClickCapture={(event) => {
-        if (event.detail > 0) select(true, true);
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) select(false);
-      }}
-      className={clsx('group', className)}
-    >
-      {children}
-    </article>
-  );
 }
