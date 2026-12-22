@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CapabilitySection } from '$lib/components/CapabilitySection';
+import { FaqSection } from '$lib/components/FaqSection';
 import { IdentityFlow } from '$lib/components/IdentityFlow';
 import { LandingFooter } from '$lib/components/LandingFooter';
 import { SecuritySection } from '$lib/components/SecuritySection';
@@ -57,29 +58,6 @@ const feedbackRowTwo = [
     role: 'DevOps Lead',
     initials: 'NO',
     tone: 'light' as const
-  }
-];
-
-const faqs = [
-  {
-    question: 'How are development and production environments separated?',
-    answer:
-      'Every application provisions distinct development and production environments with separate publishable keys, secret keys, app users, sessions, organizations, and webhook deliveries.'
-  },
-  {
-    question: 'How does signing key rotation work without breaking active tokens?',
-    answer:
-      'Private ES256 keys are envelope-encrypted at rest. Rotating creates a new active key while keeping retiring public keys in /.well-known/jwks.json until existing tokens expire.'
-  },
-  {
-    question: 'How do consuming applications authenticate users via OIDC?',
-    answer:
-      'Applications initiate an /oauth2/authorize request with PKCE S256 to launch the hosted portal transaction, then exchange the authorization code for signed tokens.'
-  },
-  {
-    question: 'Can Signet run inside our own infrastructure?',
-    answer:
-      'Yes. Both the Rust API, webhook worker, and Next.js control plane ship as minimal Alpine container images with Docker Compose, Helm charts, and Kustomize overlays.'
   }
 ];
 
@@ -504,29 +482,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-        <section id="faq" className="scroll-mt-16 py-10 sm:py-16">
-          <div className="mx-auto max-w-2xl px-5 sm:px-8">
-            <h2 className="text-center font-heading text-[clamp(1.75rem,3.4vw,2.25rem)] leading-[1.12] font-medium tracking-[-0.03em] text-zinc-900">
-              Questions
-            </h2>
-            <div className="mt-8 divide-y divide-zinc-200 border-y border-zinc-200 sm:mt-10">
-              {faqs.map((item) => (
-                <details key={item.question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-900 focus-visible:outline-[#0070f3] sm:text-base">
-                    <span>{item.question}</span>
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 font-mono text-base font-normal text-zinc-400 transition-transform duration-150 ease-out group-open:rotate-45"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-6 text-zinc-500">{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
+        <FaqSection />
       </main>
 
       <LandingFooter />
