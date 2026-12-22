@@ -215,8 +215,11 @@ function FeedbackCard({
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh w-full bg-white text-zinc-900">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/95 backdrop-blur-sm">
+    <div
+      id="top"
+      className="min-h-dvh w-full bg-white font-sans text-zinc-900 [--font-heading:landing-manrope,system-ui,sans-serif] [--font-mono:landing-jetbrains-mono,monospace] [--font-sans:landing-inter,system-ui,sans-serif]"
+    >
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link
             href="/"
@@ -244,12 +247,12 @@ export default function HomePage() {
       </header>
 
       <main>
-        <section className="overflow-hidden pt-12 pb-8 sm:pt-20 sm:pb-12">
+        <section className="overflow-hidden pt-10 sm:pt-16">
           <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
             <p className="text-[13px] font-medium tracking-tight text-zinc-500">
               Identity Infrastructure For Developers
             </p>
-            <h1 className="mx-auto mt-5 max-w-3xl font-heading text-[clamp(2.25rem,5.4vw,4.15rem)] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-zinc-800">
+            <h1 className="mx-auto mt-5 max-w-3xl font-heading text-[clamp(1.625rem,8vw,2.25rem)] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-zinc-800 sm:text-[clamp(2.25rem,5.4vw,4.15rem)]">
               Identity infrastructure
               <br />
               built for modern apps.
@@ -285,7 +288,7 @@ export default function HomePage() {
 
           <div
             aria-hidden="true"
-            className="relative mx-auto mt-10 w-full max-w-360 px-4 pt-2 pb-12 sm:mt-14 sm:pb-16"
+            className="relative mx-auto mt-10 w-full max-w-360 px-4 pt-2 pb-10 sm:mt-12 sm:pb-16"
           >
             <div className="grid grid-cols-1 items-center justify-items-center md:grid-cols-[1fr_auto_1fr] md:gap-8">
               <pre className="hidden justify-self-start overflow-hidden font-mono text-[11.5px] leading-[1.65] opacity-40 select-none md:block">
@@ -325,11 +328,11 @@ export default function HomePage() {
                 </code>
               </pre>
 
-              <div className="flex items-center justify-center gap-4 select-none sm:gap-7">
+              <div className="flex w-full min-w-0 items-center justify-center gap-3 select-none sm:gap-7">
                 <span className="font-sans text-[88px] leading-none font-extralight text-zinc-200 sm:text-[116px]">
                   &#123;
                 </span>
-                <div className="relative flex h-43 w-65 items-center justify-start rounded-[20px] border border-[#0055c9] bg-[#0070f3] p-6 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.38),inset_0_-2px_0_rgba(0,0,0,0.16),0_22px_45px_-16px_rgba(0,112,243,0.35)] sm:h-49 sm:w-74.5 sm:p-7">
+                <div className="relative flex h-43 w-65 min-w-0 items-center justify-start rounded-[20px] border border-[#0055c9] bg-[#0070f3] p-6 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.38),inset_0_-2px_0_rgba(0,0,0,0.16),0_22px_45px_-16px_rgba(0,112,243,0.35)] sm:h-49 sm:w-74.5 sm:p-7">
                   <svg
                     viewBox="0 0 68 50"
                     fill="none"
