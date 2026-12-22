@@ -95,6 +95,7 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
     ref
   ) => {
     const [activeIndex, setActiveIndex] = useState<number | null>(defaultIndex);
+    const [animate, setAnimate] = useState(false);
     const innerRef = useRef<HTMLDivElement>(null);
     const baseId = useId();
 
@@ -104,7 +105,12 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
       if (!closeOnClickOutside) return;
 
       const handleClickOutside = (event: MouseEvent) => {
-        if (innerRef.current && !innerRef.current.contains(event.target as Node)) {
+        if (
+          innerRef.current &&
+          event.target instanceof Node &&
+          !innerRef.current.contains(event.target)
+        ) {
+          setAnimate(true);
           setActiveIndex(null);
           onToggle?.(null);
         }
@@ -114,7 +120,8 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [closeOnClickOutside, onToggle]);
 
-    const toggleAccordion = (index: number) => {
+    const toggleAccordion = (index: number, pointer: boolean) => {
+      setAnimate(pointer);
       const nextIndex = activeIndex === index ? (collapsible ? null : index) : index;
       setActiveIndex(nextIndex);
       onToggle?.(nextIndex);
@@ -122,13 +129,14 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Escape' && collapsible && activeIndex !== null) {
+        setAnimate(false);
         setActiveIndex(null);
         onToggle?.(null);
       }
     };
 
     return (
-      <div className="@container/accordion relative -mx-6 -my-5 overflow-x-clip px-6 py-5 select-none sm:-mx-8 sm:px-8">
+      <div className="relative -mx-5 -my-5 min-w-0 overflow-x-clip px-5 py-5 sm:-mx-8 sm:px-8">
         <div
           ref={innerRef}
           className={cn(
@@ -148,7 +156,7 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
                 <div
                   key={item.title}
                   className={cn(
-                    'relative rounded-none transition-colors duration-200',
+                    'relative grid grid-cols-[1.25rem_minmax(0,1fr)_1.25rem] gap-x-3 px-3 transition-colors duration-200 sm:gap-x-4 sm:px-4',
                     isOpen ? 'bg-zinc-50/75' : 'bg-white hover:bg-zinc-50/60'
                   )}
                 >
@@ -185,58 +193,58 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
                     type="button"
                     id={triggerId}
                     aria-expanded={isOpen}
-                    aria-controls={isOpen ? panelId : undefined}
-                    onClick={() => toggleAccordion(index)}
+                    aria-controls={panelId}
+                    onClick={(event) => toggleAccordion(index, event.detail > 0)}
                     onKeyDown={handleKeyDown}
-                    className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-none px-3 py-4.5 text-left transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0070f3] sm:px-4 sm:py-5"
+                    className="group col-span-full grid cursor-pointer grid-cols-subgrid items-center py-4.5 text-left outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3] sm:py-5"
                   >
-                    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                      <span className="w-5 shrink-0 font-mono text-xs text-zinc-400 tabular-nums transition-colors group-hover:text-zinc-600">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span
-                        className={cn(
-                          'text-[15px] font-medium tracking-tight break-words whitespace-normal transition-colors duration-200 sm:text-base',
-                          isOpen ? 'text-zinc-950' : 'text-zinc-800 group-hover:text-zinc-950'
-                        )}
-                      >
-                        {item.title}
-                      </span>
-                    </div>
-
-                    <div
+                    <span className="font-mono text-xs text-zinc-600 tabular-nums transition-colors duration-200 group-aria-expanded:text-blue-700">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="min-w-0 text-[15px] leading-6 font-medium tracking-tight wrap-anywhere text-zinc-800 transition-colors duration-200 group-hover:text-zinc-950 group-aria-expanded:text-zinc-950 sm:text-base">
+                      {item.title}
+                    </span>
+                    <span
                       aria-hidden="true"
-                      className="relative ml-3 flex size-5 shrink-0 items-center justify-center text-zinc-400 transition-colors group-hover:text-zinc-700"
+                      className="grid size-5 place-items-center text-zinc-600 transition-colors duration-200 group-hover:text-zinc-900 group-aria-expanded:text-blue-700"
                     >
+                      <span className="col-start-1 row-start-1 h-0.5 w-3.5 rounded-full bg-current" />
                       <span
                         className={cn(
-                          'absolute h-[1.5px] w-3 rounded-none bg-current transition-transform duration-200 ease-out motion-reduce:transition-none',
-                          isOpen ? 'rotate-180' : 'rotate-0'
+                          'col-start-1 row-start-1 h-0.5 w-3.5 rounded-full bg-current',
+                          animate &&
+                            'motion-safe:transition-transform motion-safe:duration-400 motion-safe:ease-disclosure',
+                          !isOpen && 'rotate-90'
                         )}
                       />
-                      <span
-                        className={cn(
-                          'absolute h-3 w-[1.5px] rounded-none bg-current transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
-                          isOpen
-                            ? 'scale-y-0 rotate-90 opacity-0'
-                            : 'scale-y-100 rotate-0 opacity-100'
-                        )}
-                      />
-                    </div>
+                    </span>
                   </button>
 
-                  {isOpen && (
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={triggerId}
-                      className="overflow-hidden rounded-none transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none starting:opacity-0 motion-safe:starting:-translate-y-1"
-                    >
-                      <p className="pt-0.5 pr-4 pb-5 pl-11 text-sm leading-6 text-zinc-600 select-text sm:pr-5 sm:pl-13">
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    aria-hidden={!isOpen}
+                    inert={!isOpen}
+                    className={cn(
+                      'col-start-2 grid min-w-0',
+                      animate &&
+                        'motion-safe:transition-[grid-template-rows] motion-safe:duration-400 motion-safe:ease-disclosure',
+                      isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                    )}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <p
+                        className={cn(
+                          'pb-5 text-sm leading-6 wrap-anywhere text-zinc-600',
+                          animate && 'transition-[opacity,translate] duration-200 ease-out',
+                          isOpen ? 'opacity-100' : 'opacity-0 motion-safe:-translate-y-1'
+                        )}
+                      >
                         {item.description}
                       </p>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
