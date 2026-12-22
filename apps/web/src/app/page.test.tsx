@@ -3,6 +3,28 @@ import { describe, expect, it } from 'vitest';
 import HomePage from './page';
 
 describe('Landing page', () => {
+  it('links the footer to landing sections and workspace pages', () => {
+    render(<HomePage />);
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('navigation', { name: 'Footer' })).toBeVisible();
+    const links = footer.getAllByRole('link');
+    const destinations = links.map((link) => link.getAttribute('href'));
+    expect(destinations).toEqual([
+      '#capabilities',
+      '#integrations',
+      '#security',
+      '#feedback',
+      '#faq',
+      '/control',
+      '/control?view=team',
+      '/control?view=settings',
+      '/control?view=security'
+    ]);
+    for (const href of destinations) {
+      if (href?.startsWith('#')) expect(document.getElementById(href.slice(1))).toBeInTheDocument();
+    }
+  });
+
   it('previews workspace protections without changing account settings', () => {
     render(<HomePage />);
     const security = within(screen.getByRole('region', { name: 'Protect your workspace account' }));
