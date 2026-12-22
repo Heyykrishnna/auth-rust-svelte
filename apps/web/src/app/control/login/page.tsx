@@ -1,10 +1,9 @@
 'use client';
 
-import { Button } from '$lib/components/Button';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AuthSplitShell } from '$lib/components/AuthSplitShell';
+import { enter, field, heading, intro, quiet, Submit, SwitchMode } from './access';
 import { addToast } from '$lib/components/Toast';
 import { ApiError } from '$lib/api/client';
 import { OtpInput } from '$lib/components/OtpInput';
@@ -79,39 +78,36 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
   }
 
   return (
-    <AuthSplitShell
-      brandName="Signet"
-      footerText="Signet · Workspace access"
-      topActionLabel="Back to Signet"
-      topActionHref="/"
-    >
-      <h1 className="editorial-title">
-        {mode === 'signin' ? 'Workspace sign in' : 'Create workspace'}
-      </h1>
-      <p className="editorial-subtitle">
-        {mode === 'signin'
-          ? 'Sign in to manage your applications and team.'
-          : 'Set up a workspace for your applications and team.'}
+    <div className={enter}>
+      <h1 className={heading}>{mode === 'signin' ? 'Workspace sign in' : 'Create workspace'}</h1>
+      <p className={intro}>
+        {mode === 'signin' ? 'Manage your applications and team.' : 'Get started with your team.'}
       </p>
 
       {errorMessage && (
-        <div className="editorial-alert" role="alert">
+        <div
+          className="mb-4 rounded-lg border border-red-400/25 bg-red-400/10 px-3 py-2 text-sm text-red-200"
+          role="alert"
+        >
           {errorMessage}
         </div>
       )}
 
-      <form className="editorial-stack" onSubmit={(e) => void handleSubmit(e)}>
+      <form
+        className="grid gap-4 [@media(max-height:740px)]:gap-2"
+        onSubmit={(e) => void handleSubmit(e)}
+      >
         {mode === 'signup' && (
           <>
-            <div className="editorial-field">
-              <label className="editorial-label" htmlFor="dev-display-name">
-                Your name *
+            <div className="grid gap-1.5">
+              <label className="text-[13px] font-medium text-zinc-200" htmlFor="dev-display-name">
+                Your name
               </label>
               <input
                 id="dev-display-name"
                 autoComplete="name"
                 type="text"
-                className="editorial-input"
+                className={field}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.currentTarget.value)}
                 placeholder="Ada Lovelace"
@@ -119,15 +115,15 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
               />
             </div>
 
-            <div className="editorial-field">
-              <label className="editorial-label" htmlFor="dev-workspace-name">
+            <div className="grid gap-1.5">
+              <label className="text-[13px] font-medium text-zinc-200" htmlFor="dev-workspace-name">
                 Workspace name (optional)
               </label>
               <input
                 id="dev-workspace-name"
                 autoComplete="organization"
                 type="text"
-                className="editorial-input"
+                className={field}
                 value={workspaceName}
                 onChange={(e) => setWorkspaceName(e.currentTarget.value)}
                 placeholder="Acme Engineering"
@@ -136,14 +132,14 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
           </>
         )}
 
-        <div className="editorial-field">
-          <label className="editorial-label" htmlFor="dev-email">
-            Email address *
+        <div className="grid gap-1.5">
+          <label className="text-[13px] font-medium text-zinc-200" htmlFor="dev-email">
+            Email address
           </label>
           <input
             id="dev-email"
             type="email"
-            className="editorial-input"
+            className={field}
             value={email}
             onChange={(e) => setEmail(e.currentTarget.value)}
             placeholder="you@company.com"
@@ -152,25 +148,32 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
           />
         </div>
 
-        <div className="editorial-field">
-          <label className="editorial-label" htmlFor="dev-password">
-            Password *
-          </label>
-          <div className="editorial-input-wrap">
+        <div className="grid gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <label className="text-[13px] font-medium text-zinc-200" htmlFor="dev-password">
+              Password
+            </label>
+            {mode === 'signin' && (
+              <Link scroll={false} href="/control/login/recovery" className={quiet}>
+                Forgot password?
+              </Link>
+            )}
+          </div>
+          <div className="relative">
             <input
               id="dev-password"
               minLength={mode === 'signup' ? 8 : undefined}
               type={showPassword ? 'text' : 'password'}
-              className="editorial-input"
+              className={`${field} pr-11`}
               value={password}
               onChange={(e) => setPassword(e.currentTarget.value)}
-              placeholder="••••••••••••"
+              placeholder={mode === 'signin' ? 'Enter your password' : 'Create a password'}
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               required
             />
             <button
               type="button"
-              className="absolute top-1/2 right-1.5 inline-grid size-8 shrink-0 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-brand-text-secondary hover:bg-brand-surface-alt hover:text-white"
+              className="absolute inset-y-0 right-0 grid size-11 cursor-pointer place-items-center rounded-lg text-zinc-400 transition-colors hover:text-white"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
@@ -185,71 +188,58 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
               >
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                 <circle cx="12" cy="12" r="3" />
+                {showPassword && <path d="M3 3l18 18" />}
               </svg>
             </button>
           </div>
         </div>
 
-        {mode === 'signin' && (
-          <>
-            {factorRequired && (
-              <div className="grid gap-2">
-                {usingBackup ? (
-                  <label className="grid gap-1.5 text-sm font-medium">
-                    Backup code
-                    <input
-                      className="editorial-input"
-                      autoComplete="one-time-code"
-                      maxLength={27}
-                      value={factorCode}
-                      onChange={(e) => setFactorCode(e.currentTarget.value)}
-                      required
-                    />
-                  </label>
-                ) : (
-                  <>
-                    <p className="text-sm font-medium">Authenticator code</p>
-                    <OtpInput value={factorCode} onChange={setFactorCode} disabled={submitting} />
-                  </>
-                )}
-                <button
-                  className="editorial-quiet-link justify-self-start"
-                  type="button"
-                  onClick={() => {
-                    setUsingBackup(!usingBackup);
-                    setFactorCode('');
-                    setErrorMessage('');
-                  }}
-                >
-                  {usingBackup ? 'Use an authenticator code' : 'Use a backup code'}
-                </button>
-              </div>
+        {mode === 'signin' && factorRequired && (
+          <div className="grid gap-2">
+            {usingBackup ? (
+              <label className="grid gap-1.5 text-sm font-medium">
+                Backup code
+                <input
+                  className={field}
+                  autoComplete="one-time-code"
+                  maxLength={27}
+                  value={factorCode}
+                  onChange={(e) => setFactorCode(e.currentTarget.value)}
+                  required
+                />
+              </label>
+            ) : (
+              <>
+                <p className="text-sm font-medium">Authenticator code</p>
+                <OtpInput value={factorCode} onChange={setFactorCode} disabled={submitting} />
+              </>
             )}
-            <div className="editorial-meta-row">
-              <Link href="/control/login/recovery" className="editorial-quiet-link">
-                Forgot password?
-              </Link>
-            </div>
-          </>
-        )}
-
-        <div className="editorial-actions-footer">
-          <Button type="submit" full loading={submitting}>
-            {mode === 'signin' ? 'Sign in' : 'Create workspace'}
-          </Button>
-
-          <p className="text-center text-sm text-brand-text-secondary">
-            {mode === 'signin' ? 'New to Signet? ' : 'Already have a workspace? '}
-            <Link
-              className="rounded font-medium text-brand-text-primary hover:underline"
-              href={workspaceAuthHref(mode === 'signin' ? 'signup' : 'signin', returnTo)}
+            <button
+              className={`${quiet} min-h-11 cursor-pointer justify-self-start`}
+              type="button"
+              onClick={() => {
+                setUsingBackup(!usingBackup);
+                setFactorCode('');
+                setErrorMessage('');
+              }}
             >
-              {mode === 'signin' ? 'Create a workspace' : 'Sign in'}
-            </Link>
-          </p>
-        </div>
+              {usingBackup ? 'Use an authenticator code' : 'Use a backup code'}
+            </button>
+          </div>
+        )}
+        <Submit loading={submitting}>{mode === 'signin' ? 'Sign in' : 'Create workspace'}</Submit>
       </form>
-    </AuthSplitShell>
+      <SwitchMode>
+        {mode === 'signin' ? 'New to Signet? ' : 'Already have a workspace? '}
+        <Link
+          className={quiet}
+          scroll={false}
+          href={workspaceAuthHref(mode === 'signin' ? 'signup' : 'signin', returnTo)}
+        >
+          {mode === 'signin' ? 'Create a workspace' : 'Sign in'}
+        </Link>
+      </SwitchMode>
+    </div>
   );
 }
 
@@ -257,11 +247,9 @@ export default function ControlLoginPage() {
   return (
     <Suspense
       fallback={
-        <AuthSplitShell brandName="Signet" footerText="Signet · Workspace access">
-          <p role="status" className="editorial-subtitle">
-            Loading workspace…
-          </p>
-        </AuthSplitShell>
+        <div className="grid min-h-80 place-items-center text-sm text-zinc-300" role="status">
+          Loading workspace…
+        </div>
       }
     >
       <ControlLoginContent />
