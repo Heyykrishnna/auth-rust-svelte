@@ -6,33 +6,7 @@ import { LandingFooter } from '$lib/components/LandingFooter';
 import { SecuritySection } from '$lib/components/SecuritySection';
 import { StackSection } from '$lib/components/StackSection';
 import { SignetLogo } from '$lib/components/SignetLogo';
-
-const feedbackRowOne = [
-  {
-    quote:
-      'Keeping development and production users in separate environments inside one workspace saved us from building custom multi-tenant isolation.',
-    author: 'Elena Rostova',
-    role: 'Platform Lead',
-    initials: 'ER',
-    tone: 'light' as const
-  },
-  {
-    quote:
-      'Zero-downtime ES256 key rotation and ETag-cached JWKS meant we rolled out key updates across services without dropping a single active session.',
-    author: 'Marcus Klein',
-    role: 'Staff Security Engineer',
-    initials: 'MK',
-    tone: 'accent' as const
-  },
-  {
-    quote:
-      'Having PKCE S256, hosted sign-in, and refresh reuse detection out of the box let our product team ship OIDC SSO in an afternoon.',
-    author: 'Ananya Patel',
-    role: 'Backend Architect',
-    initials: 'AP',
-    tone: 'light' as const
-  }
-];
+import { feedbackRowOne } from '$lib/feedback';
 
 const feedbackRowTwo = [
   {
