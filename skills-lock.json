@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "isometric-technical-drawing": {
+      "commit": "1cb584c4505c3db2776c5bdee6e7189f335b980e",
+      "computedHash": "8263fc7e45514e1aa69f17bcb85a115519f64990ddb252c4f6cbff7e2d70e58c",
+      "skillPath": "skills/isometric-technical-drawing/SKILL.md",
+      "source": "Smintfy/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
