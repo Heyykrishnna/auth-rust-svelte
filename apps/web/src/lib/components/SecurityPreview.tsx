@@ -14,7 +14,7 @@ export function SecurityPreview({ title, description, tall, children }: PreviewP
     <PreviewCard
       title={title.toLowerCase()}
       className={clsx(
-        'flex border-zinc-200 bg-zinc-50 data-[active=true]:bg-blue-50/70',
+        'flex border-zinc-200 bg-zinc-50 data-[active=true]:bg-blue-50/60',
         tall ? 'flex-col lg:row-span-3' : 'flex-col lg:row-span-2 lg:flex-col-reverse'
       )}
     >
@@ -27,8 +27,8 @@ export function SecurityPreview({ title, description, tall, children }: PreviewP
       <div
         aria-hidden="true"
         className={clsx(
-          'pointer-events-none relative flex flex-1 items-center justify-center select-none motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-data-[active=true]:-translate-y-0.5',
-          tall ? 'mt-5 min-h-60' : 'mt-5 min-h-28 lg:mt-0 lg:mb-5'
+          'pointer-events-none relative flex flex-1 items-center justify-center select-none',
+          tall ? 'mt-4 min-h-60' : 'mt-4 min-h-36 lg:mt-0 lg:mb-4'
         )}
       >
         {children}
