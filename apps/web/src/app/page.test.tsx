@@ -3,6 +3,20 @@ import { describe, expect, it } from 'vitest';
 import HomePage from './page';
 
 describe('Landing page', () => {
+  it('previews workspace protections without changing account settings', () => {
+    render(<HomePage />);
+    const security = within(screen.getByRole('region', { name: 'Protect your workspace account' }));
+    const previews = security.getAllByRole('button', { name: /^Preview/ });
+    expect(previews).toHaveLength(6);
+    for (const preview of previews) {
+      expect(preview).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(preview);
+      expect(preview).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.keyDown(preview, { key: 'Escape' });
+      expect(preview).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
   it('switches sign-in examples and dismisses interactive capability previews', () => {
     render(<HomePage />);
     const capabilities = within(screen.getByRole('region', { name: 'Core Capabilities' }));
