@@ -82,13 +82,13 @@ export function StackSection() {
     <section
       id="integrations"
       aria-label="Frameworks and integrations"
-      className="scroll-mt-16 bg-brand-surface py-16 text-brand-text-primary sm:py-24"
+      className="scroll-mt-16 bg-brand-surface py-10 text-brand-text-primary sm:py-16"
     >
-      <div className="mx-auto grid max-w-6xl gap-x-6 gap-y-16 px-5 sm:px-8 md:grid-cols-2 md:gap-y-10 lg:gap-x-12">
+      <div className="mx-auto grid max-w-6xl gap-x-6 gap-y-10 px-5 sm:px-8 md:grid-cols-2 md:gap-y-10 lg:gap-x-12">
         {groups.map((group) => (
           <div
             key={group.label}
-            className="mx-auto grid w-full max-w-xl gap-y-9 text-center md:row-span-2 md:grid-rows-subgrid md:gap-y-10"
+            className="mx-auto grid w-full max-w-xl gap-y-8 text-center md:row-span-2 md:grid-rows-subgrid md:gap-y-10"
           >
             <div className="flex flex-col items-center">
               <p className="text-[13px] font-medium text-blue-300">{group.label}</p>
