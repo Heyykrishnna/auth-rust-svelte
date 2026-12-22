@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-brand-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-brand-text-primary antialiased">
+      <body className="min-h-dvh antialiased">
         <AppShell initialUser={user}>{children}</AppShell>
       </body>
     </html>
