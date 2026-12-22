@@ -1,153 +1,169 @@
-import { OverflowDrawing } from './isometric/OverflowDrawing';
+'use client';
+
+import { placement, useCapabilityCanvas, verticalNeighbor } from './useCapabilityCanvas';
 import { clsx } from 'clsx';
 import { CapabilityPattern } from './CapabilityPattern';
-import { PreviewCard } from './PreviewCard';
 import { SignInPreview } from './SignInPreview';
+import { SignetMark } from './SignetMark';
 
-import { PreviewSequence, SequenceCard } from './PreviewSequence';
+const groups = ['Authentication', 'Identity core', 'Infrastructure'];
+const scenes = [
+  {
+    name: 'Sign-in',
+    title: 'OIDC & Social SSO',
+    description:
+      'Offer hosted sign-in with PKCE S256, Google, or GitHub. Request only the access your app needs.'
+  },
+  {
+    name: 'Sessions & MFA',
+    title: 'Sessions & MFA',
+    description:
+      'Verify sign-ins with a second factor and revoke sessions when a refresh token is reused.',
+    rows: [
+      ['Authenticator code', 'Verified'],
+      ['Current device', 'Active'],
+      ['Reused token', 'Revoked']
+    ]
+  },
+  {
+    name: 'Verification',
+    title: 'Rust Identity Core',
+    description:
+      'Verify passwords with bounded Argon2id hashing in Axum. Keep user data separate with PostgreSQL row-level security.',
+    rows: [
+      ['Password', '••••••••••'],
+      ['Argon2id', 'Verified'],
+      ['Row-level security', 'Enforced']
+    ]
+  },
+  {
+    name: 'Signing keys',
+    title: 'ES256 Signing & JWKS',
+    description:
+      'Rotate encrypted keys without downtime and publish public keys through ETag-cached JWKS.',
+    rows: [
+      ['key_01', 'Revoked'],
+      ['key_02', 'Retiring'],
+      ['key_03', 'Active']
+    ]
+  },
+  {
+    name: 'Environments',
+    title: 'Environment Isolation',
+    description:
+      'Keep development and production keys, users, roles, and organizations separate for every app.',
+    rows: [
+      ['/v1/client', 'Client'],
+      ['/v1/backend', 'Backend'],
+      ['/v1/control', 'Admin']
+    ]
+  },
+  {
+    name: 'Webhooks',
+    title: 'Webhooks',
+    description:
+      'Send signed events from a transactional outbox and replay failed deliveries from the dead-letter queue.',
+    rows: [
+      ['user.created', '200 OK'],
+      ['session.revoked', '200 OK'],
+      ['org.role_updated', '200 OK']
+    ]
+  }
+];
 
-const heading =
-  'font-heading text-xl font-semibold tracking-tight text-balance text-zinc-900 xl:text-2xl';
-const description = 'mt-2 text-sm leading-6 text-zinc-600';
-const compact = 'flex flex-col justify-between gap-6';
-const wide =
-  'grid content-between gap-6 lg:col-span-2 lg:grid-cols-[0.9fr_1.1fr] lg:content-center lg:items-center';
-const lift =
-  'motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-out motion-safe:group-data-[active=true]:-translate-y-1';
+const previous: Record<string, string> = {
+  'Authenticator code': 'Checking',
+  'Reused token': 'Detected',
+  Argon2id: 'Hashing',
+  key_02: 'Active',
+  key_03: 'Pending',
+  'user.created': 'Sending',
+  'session.revoked': 'Sending',
+  'org.role_updated': 'Sending'
+};
 
-function Change({ before, after }: { before: string; after: string }) {
+function Status({ label, value }: { label: string; value: string }) {
+  const initial = previous[label];
+  if (!initial) return <span>{value}</span>;
   return (
-    <span className="inline-grid">
-      <span className="col-start-1 row-start-1 transition-opacity duration-200 group-data-[active=true]:opacity-0">
-        {before}
+    <span className="grid justify-items-end">
+      <span
+        aria-hidden="true"
+        className="col-start-1 row-start-1 opacity-100 transition-opacity duration-200 group-data-[active=true]:opacity-0 motion-safe:group-data-[active=true]:delay-700"
+      >
+        {initial}
       </span>
-      <span className="col-start-1 row-start-1 opacity-0 transition-[opacity,translate] duration-[250ms] ease-out group-data-[active=true]:opacity-100 motion-safe:translate-y-1 motion-safe:group-data-[active=true]:translate-y-0 motion-safe:group-data-[active=true]:delay-75">
-        {after}
+      <span className="col-start-1 row-start-1 opacity-0 transition-opacity duration-200 group-data-[active=true]:opacity-100 motion-safe:group-data-[active=true]:delay-[850ms]">
+        {value}
       </span>
     </span>
   );
 }
 
-function SigningKeys() {
+function Records({ rows }: { rows: string[][] }) {
+  return (
+    <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 px-3 sm:px-4">
+      {rows.map(([key, value], i) => (
+        <div
+          key={key}
+          className={clsx(
+            'flex min-h-13 items-center justify-between gap-1 text-[11px] text-zinc-700 motion-safe:translate-y-1 motion-safe:transition-[opacity,translate] motion-safe:duration-[400ms] motion-safe:ease-out motion-safe:group-data-[active=true]:translate-y-0 motion-safe:group-data-[active=true]:opacity-100 sm:text-sm',
+            [
+              'group-data-[active=true]:delay-100',
+              'group-data-[active=true]:delay-200',
+              'group-data-[active=true]:delay-300'
+            ][i]
+          )}
+        >
+          <span className="min-w-0 wrap-anywhere">{key}</span>
+          <span
+            className={clsx(
+              'flex shrink-0 items-center gap-1.5 font-mono text-[10px] sm:text-xs',
+              value === 'Revoked' || value === 'Retiring' ? 'text-zinc-500' : 'text-blue-600'
+            )}
+          >
+            <Status label={key} value={value} />
+            <span className="size-1.5 rounded-full bg-current" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Neighbor({ slot, above }: { slot: number; above: boolean }) {
+  const scene = scenes[1 + ((slot + (above ? 1 : 3)) % 5)];
   return (
     <div
       aria-hidden="true"
       className={clsx(
-        'mx-auto w-full max-w-75 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm',
-        lift
+        'pointer-events-none absolute inset-x-0 hidden rounded-xl border border-zinc-200 bg-white p-5 text-zinc-800 opacity-20 shadow-sm sm:block',
+        above ? 'bottom-full mb-4' : 'top-full mt-4'
       )}
     >
-      <p className="text-center text-[11px] font-medium text-zinc-500">Signing key rotation</p>
-      <div className="mt-3 space-y-1 font-mono text-xs">
-        {[
-          ['key_01', 'revoked', 'revoked'],
-          ['key_02', 'active', 'retiring'],
-          ['key_03', 'pending', 'active']
-        ].map(([name, before, after]) => (
-          <div
-            key={name}
-            className={clsx(
-              'flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-[250ms]',
-              before === 'active'
-                ? 'bg-blue-50 text-blue-700 group-data-[active=true]:bg-transparent group-data-[active=true]:text-zinc-500'
-                : 'text-zinc-500',
-              after === 'active' &&
-                'group-data-[active=true]:bg-blue-50 group-data-[active=true]:text-blue-700'
-            )}
-          >
-            <span>{name}</span>
-            {before === after ? before : <Change before={before} after={after} />}
-          </div>
-        ))}
+      <div className="mb-4 flex items-center gap-2 font-heading font-semibold">
+        <SignetMark size={16} />
+        {scene.title}
       </div>
-      <div className="mt-3 rounded-xl bg-zinc-900 py-2 text-center text-xs font-medium text-white transition-colors duration-200 group-data-[active=true]:bg-blue-600">
-        <Change before="Rotate key" after="New key active" />
-      </div>
-    </div>
-  );
-}
-
-function Events() {
-  return (
-    <div
-      aria-hidden="true"
-      className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm"
-    >
-      {[
-        ['UC', 'user.created', 'motion-safe:group-data-[active=true]:delay-0'],
-        ['SR', 'session.revoked', 'motion-safe:group-data-[active=true]:delay-75'],
-        ['OR', 'org.role_updated', 'motion-safe:group-data-[active=true]:delay-150']
-      ].map(([code, event, delay]) => (
-        <div key={event} className="flex items-center gap-2.5">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 font-mono text-[10px] font-semibold text-blue-600">
-            {code}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-mono text-[11px] font-medium text-zinc-900">{event}</p>
-            <p className="text-[10px] text-zinc-500">
-              <Change before="Signed · HMAC-SHA256" after="Delivered · 200 OK" />
-            </p>
-          </div>
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-            className={clsx(
-              'size-5 shrink-0 text-blue-600 opacity-0 transition-[opacity,scale] duration-200 ease-out group-data-[active=true]:opacity-100 motion-safe:scale-90 motion-safe:group-data-[active=true]:scale-100',
-              delay
-            )}
-          >
-            <circle cx="10" cy="10" r="9" className="fill-blue-50" />
-            <path
-              d="m6 10 3 3 5-6"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+      {scene.rows?.map(([key, value]) => (
+        <div key={key} className="flex justify-between border-t border-zinc-200 py-3 text-xs">
+          <span>{key}</span>
+          <span className="font-mono">{value}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function Environments() {
-  return (
-    <div aria-hidden="true" className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
-      {[
-        [
-          'ENV',
-          'production',
-          'border-blue-600 bg-blue-600 text-white group-data-[active=true]:border-zinc-200 group-data-[active=true]:bg-white group-data-[active=true]:text-zinc-900'
-        ],
-        [
-          'ENV',
-          'development',
-          'border-zinc-200 bg-white text-zinc-900 group-data-[active=true]:border-blue-600 group-data-[active=true]:bg-blue-600 group-data-[active=true]:text-white'
-        ],
-        ['DB', 'Strict RLS', 'border-zinc-800 bg-zinc-900 text-white'],
-        ['API', '/v1/client', 'border-zinc-200 bg-white text-zinc-900'],
-        ['SYNC', '/v1/backend', 'border-zinc-200 bg-white text-zinc-900'],
-        ['ADMIN', '/v1/control', 'border-zinc-200 bg-white text-zinc-900']
-      ].map(([label, value, color]) => (
-        <div
-          key={value}
-          className={clsx(
-            'min-w-0 rounded-xl border p-2.5 shadow-sm transition-[color,background-color,border-color,translate] duration-[250ms] ease-out',
-            color,
-            value === 'development' && 'motion-safe:group-data-[active=true]:-translate-y-1'
-          )}
-        >
-          <p className="font-mono text-[10px] text-inherit opacity-75">{label}</p>
-          <p className="mt-1 font-heading text-xs font-semibold text-inherit">{value}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
+const option =
+  'flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-1 text-[10px] font-medium text-zinc-600 transition-colors min-[360px]:text-xs duration-200 hover:text-zinc-950 focus-visible:outline-blue-600 aria-pressed:text-zinc-950 sm:gap-2 sm:px-4 sm:text-sm';
+const dot =
+  'hidden size-2 rounded-full border border-zinc-300 transition-colors duration-200 in-aria-pressed:border-blue-600 in-aria-pressed:bg-blue-600 sm:block';
+const positions = ['translate-x-0', 'translate-x-full', 'translate-x-[200%]'];
 
 export function CapabilitySection() {
+  const { index, select, bindings } = useCapabilityCanvas();
+  const group = Math.floor(index / 2);
   return (
     <section
       id="capabilities"
@@ -158,137 +174,219 @@ export function CapabilitySection() {
         <h2 className="mx-auto max-w-xl text-center font-heading text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.12] font-medium tracking-[-0.03em] text-balance text-zinc-900">
           Everything you need for application auth.
         </h2>
-        <PreviewSequence
-          label="capability previews"
-          className="relative isolate mt-8 grid grid-cols-1 gap-4 sm:mt-10 md:grid-cols-2 lg:auto-rows-[minmax(252px,auto)] lg:grid-cols-3"
+        <div
+          className="relative isolate mt-8 rounded-3xl border border-zinc-200 bg-zinc-100 p-1 sm:mt-10 sm:p-1.5"
+          onKeyDown={(e) => {
+            const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+            if (vertical || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              if (e.target instanceof Element && e.target.closest('article'))
+                e.currentTarget
+                  .querySelector<HTMLButtonElement>('button[aria-pressed=true]')
+                  ?.focus();
+              select(
+                vertical ? verticalNeighbor(index) : index + (e.key === 'ArrowRight' ? 1 : -1),
+                true
+              );
+            }
+          }}
         >
-          <CapabilityPattern />
-          <SequenceCard
-            step={0}
-            className={clsx(
-              compact,
-              'min-w-0 rounded-3xl border border-blue-100 bg-blue-50 p-5 sm:p-7 lg:row-span-2'
-            )}
+          <div
+            role="group"
+            aria-label="Capability categories"
+            className="relative isolate mb-1 grid grid-cols-3 sm:mb-1.5"
           >
-            <div>
-              <h3 className={heading}>OIDC &amp; Social SSO</h3>
-              <p className={description}>
-                Offer hosted sign-in with PKCE S256, Google, or GitHub and request only the access
-                your app needs.
-              </p>
-            </div>
-            <SignInPreview />
-          </SequenceCard>
-          <PreviewCard
-            step={1}
-            title="signing key rotation"
-            className={clsx(wide, 'border-zinc-200 bg-zinc-100')}
-          >
-            <div>
-              <h3 className={heading}>ES256 Signing &amp; JWKS</h3>
-              <p className={description}>
-                Rotate encrypted signing keys without downtime. Revoke old keys and publish public
-                keys through ETag-cached JWKS.
-              </p>
-            </div>
-            <SigningKeys />
-          </PreviewCard>
-          <PreviewCard
-            step={2}
-            title="password verification"
-            className={clsx(compact, 'border-slate-200 bg-[#f4f7fb]')}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={heading}>Rust Identity Core</h3>
-                <OverflowDrawing name="server-icon" className={clsx(lift, 'size-10 shrink-0')} />
-              </div>
-              <p className={description}>
-                An asynchronous Axum API with bounded Argon2id hashing and PostgreSQL row-level
-                security.
-              </p>
-            </div>
-            <div aria-hidden="true" className="relative">
-              <div className={clsx('mx-auto h-3 w-4/5 rounded-t-xl bg-blue-500/25', lift)} />
-              <div className="mx-auto -mt-1 h-3 w-[88%] rounded-t-xl bg-blue-500/65 motion-safe:transition-transform motion-safe:duration-[250ms] motion-safe:group-data-[active=true]:-translate-y-0.5" />
-              <div className="relative -mt-1 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-white shadow-sm">
-                <div className="flex items-center justify-between text-[11px] text-zinc-300">
-                  <span>Rust / Axum</span>
-                  <span className="font-mono text-blue-300">
-                    <Change before="LOCKED" after="VERIFIED" />
-                  </span>
-                </div>
-                <div className="mt-5 font-mono text-xl font-semibold tracking-tight">Argon2id</div>
-                <div className="mt-3 h-1 overflow-hidden rounded bg-zinc-700">
-                  <div className="h-full origin-left scale-x-25 bg-blue-400 transition-transform duration-[280ms] ease-out group-data-[active=true]:scale-x-100 motion-reduce:transition-none" />
-                </div>
-              </div>
-            </div>
-          </PreviewCard>
-          <PreviewCard
-            step={3}
-            title="webhook delivery"
-            className={clsx(compact, 'border-zinc-200 bg-zinc-50')}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={heading}>Webhooks</h3>
-                <OverflowDrawing name="network-icon" className={clsx(lift, 'size-10 shrink-0')} />
-              </div>
-              <p className={description}>
-                Send signed events from a transactional outbox and replay failed deliveries from the
-                dead-letter queue.
-              </p>
-            </div>
-            <Events />
-          </PreviewCard>
-          <PreviewCard
-            step={4}
-            title="environment switching"
-            className={clsx(wide, 'border-blue-100 bg-[#eef5ff]')}
-          >
-            <div>
-              <h3 className={heading}>Environment Isolation</h3>
-              <p className={description}>
-                Isolate keys, users, roles, and organizations between development and production.
-              </p>
-            </div>
-            <Environments />
-          </PreviewCard>
-          <PreviewCard
-            step={5}
-            title="session revocation"
-            className={clsx(compact, 'border-slate-200 bg-slate-100')}
-          >
-            <div>
-              <h3 className={heading}>Sessions &amp; MFA</h3>
-              <p className={description}>
-                Rotate refresh tokens, detect reuse, and revoke affected sessions immediately.
-              </p>
-            </div>
             <div
               aria-hidden="true"
-              className="mx-auto -mb-5 w-full max-w-65 rounded-t-[26px] border border-b-0 border-zinc-800 bg-zinc-900 px-3.5 pt-3 pb-4 text-white sm:-mb-7"
+              className={clsx(
+                'absolute inset-y-0 -z-10 w-1/3 rounded-[18px] bg-white shadow-sm ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-out',
+                positions[group]
+              )}
+            />
+            {groups.map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={group === i}
+                className={option}
+                onClick={(e) => {
+                  if (group !== i) select(i * 2, e.detail === 0);
+                }}
+              >
+                <span className={dot} />
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="relative isolate overflow-hidden rounded-[20px] bg-zinc-50">
+            <div
+              {...bindings}
+              className="relative isolate grid cursor-grab touch-pan-y touch-pinch-zoom items-center justify-items-center overflow-clip px-3 py-9 select-none active:cursor-grabbing sm:mask-y-from-80% sm:mask-y-to-100% sm:mask-x-from-80% sm:mask-x-to-100% sm:py-16"
             >
-              <div className="flex items-center justify-between font-mono text-[10px] text-zinc-400">
-                <span>09:41</span>
-                <span className="h-2.5 w-12 rounded-full bg-zinc-950" />
-                <span>TLS</span>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-14 w-[85%] max-w-125 opacity-40"
+              >
+                <CapabilityPattern />
               </div>
-              <div className={clsx('mt-3 rounded-xl bg-white p-3 text-zinc-900 shadow-sm', lift)}>
-                <div className="flex items-center justify-between text-[11px] font-semibold">
-                  Session Guard<span className="font-mono text-[10px] text-blue-600">now</span>
+              {scenes.map(({ title, description, rows }, i) => (
+                <div
+                  key={title}
+                  data-column={i}
+                  style={placement(i)}
+                  className="relative col-start-1 row-start-1 grid w-full max-w-115 items-center self-stretch"
+                >
+                  {[1, 3, 4].includes(i) && <Neighbor slot={i} above />}
+                  {i >= 2 && (
+                    <div
+                      aria-hidden="true"
+                      className={clsx(
+                        'pointer-events-none absolute inset-y-0 hidden w-full sm:block',
+                        i < 4 ? 'left-full ml-4' : 'right-full mr-4'
+                      )}
+                    >
+                      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2">
+                        <Neighbor slot={i} above />
+                        <Neighbor slot={i + 1} above={false} />
+                      </div>
+                    </div>
+                  )}
+                  <article
+                    inert={index !== i}
+                    data-active={index === i}
+                    className={clsx(
+                      'group relative overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition-shadow duration-200 data-[active=true]:shadow-xl data-[active=true]:shadow-blue-950/10',
+                      i === 0 || i === 4 ? 'sm:grid sm:grid-cols-[8rem_1fr]' : ''
+                    )}
+                  >
+                    {(i === 0 || i === 4) && (
+                      <div
+                        aria-hidden="true"
+                        className="hidden border-r border-zinc-200 bg-zinc-50 px-3 py-6 sm:block"
+                      >
+                        <div className="mb-7 flex items-center gap-2 px-1 font-heading font-semibold">
+                          <SignetMark size={18} />
+                          Signet
+                        </div>
+                        {['Overview', i === 0 ? 'Sign-in' : 'Environments', 'Security'].map(
+                          (label, n) => (
+                            <div
+                              key={label}
+                              className={clsx(
+                                'mb-1 rounded-md px-1.5 py-2 text-xs',
+                                n === 1
+                                  ? 'bg-zinc-200/70 font-medium text-zinc-900'
+                                  : 'text-zinc-500'
+                              )}
+                            >
+                              {label}
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
+                    <div className="min-w-0 p-4 sm:p-6">
+                      <h3 className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight text-zinc-950 sm:text-xl">
+                        <SignetMark
+                          size={20}
+                          className={clsx(
+                            'shrink-0 text-blue-600',
+                            (i === 0 || i === 4) && 'sm:hidden'
+                          )}
+                        />
+                        {title}
+                      </h3>
+                      <p className="mt-2 mb-5 text-xs leading-5 text-pretty text-zinc-600 sm:text-[13px]">
+                        {description}
+                      </p>
+                      {i === 4 && (
+                        <div className="relative isolate mb-3 grid grid-cols-2 rounded-xl bg-zinc-100 p-1 text-center text-xs font-medium text-zinc-700">
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-1 left-1 -z-10 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm group-data-[active=true]:translate-x-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-data-[active=true]:delay-500"
+                          />
+                          <span className="py-2">Development</span>
+                          <span className="py-2">Production</span>
+                        </div>
+                      )}
+                      {i === 2 && (
+                        <div
+                          aria-hidden="true"
+                          className="mb-4 h-1 overflow-hidden rounded bg-zinc-100"
+                        >
+                          <div className="h-full origin-left scale-x-0 bg-blue-600 group-data-[active=true]:scale-x-100 motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-data-[active=true]:delay-200" />
+                        </div>
+                      )}
+                      {rows ? <Records rows={rows} /> : <SignInPreview />}
+                    </div>
+                  </article>
+                  {index !== i && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-label={'Show ' + title}
+                      onClick={() => select(i)}
+                      className="absolute inset-0 cursor-pointer"
+                    />
+                  )}
+                  {[0, 2, 5].includes(i) && <Neighbor slot={i} above={false} />}
                 </div>
-                <p className="mt-1 text-[11px] leading-4 text-zinc-600">
-                  <Change
-                    before="Session active. Refresh token rotated."
-                    after="Token reuse detected. Session revoked."
-                  />
-                </p>
-              </div>
+              ))}
             </div>
-          </PreviewCard>
-        </PreviewSequence>
+            <div className="relative flex items-center justify-center gap-1 px-2 pb-3 sm:pb-5">
+              <div
+                role="group"
+                aria-label="Capability previews"
+                className="relative isolate grid w-full max-w-84 min-w-0 grid-cols-2 rounded-2xl border border-zinc-200 bg-zinc-100 p-1"
+              >
+                <div
+                  aria-hidden="true"
+                  className={clsx(
+                    'absolute inset-y-1 left-1 -z-10 w-[calc(50%-4px)] rounded-xl bg-white shadow-sm ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-[380ms] motion-safe:ease-out',
+                    positions[index % 2]
+                  )}
+                />
+                {scenes.slice(group * 2, group * 2 + 2).map(({ name }, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={clsx(option, 'relative sm:pl-6')}
+                    aria-pressed={index % 2 === i}
+                    onClick={(e) => select(group * 2 + i, e.detail === 0)}
+                  >
+                    <span className={clsx(dot, 'absolute left-4')} />
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {[-1, 1].map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  aria-label={step === 1 ? 'Next capability' : 'Previous capability'}
+                  onClick={(e) => select(index + step, e.detail === 0)}
+                  className={clsx(
+                    'grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-blue-600 sm:absolute',
+                    step === 1 ? 'sm:right-4' : 'order-first sm:left-4'
+                  )}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-5"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={step === 1 ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'} />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
