@@ -3,13 +3,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { developerSecurityApi } from '$lib/api/developer-security';
-import { AuthSplitShell } from '$lib/components/AuthSplitShell';
-import { Button } from '$lib/components/Button';
+import Link from 'next/link';
+import { enter, field, heading, intro, quiet, Submit, SwitchMode } from '../access';
 import { addToast } from '$lib/components/Toast';
 import { setDeveloper } from '$lib/stores/control';
-
-const field =
-  'min-h-10 w-full min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm text-brand-text-primary outline-none focus:border-action focus:ring-1 focus:ring-action';
 
 export default function ControlRecoveryPage() {
   const router = useRouter();
@@ -65,19 +62,17 @@ export default function ControlRecoveryPage() {
   }
 
   return (
-    <AuthSplitShell topActionLabel="Back to sign in" topActionHref="/control/login">
-      <h1 className="font-display text-2xl font-bold tracking-tight text-brand-text-primary">
-        {token ? 'Choose a new password' : 'Recover your developer account'}
-      </h1>
+    <div className={enter}>
+      <h1 className={heading}>{token ? 'Choose a new password' : 'Recover your workspace'}</h1>
       {requested ? (
-        <p className="mt-3 text-sm text-brand-text-secondary" role="status">
-          If this address has a developer account, you’ll receive a one-time password reset link.
+        <p className={intro} role="status">
+          If this address has a workspace account, you’ll receive a one-time password reset link.
         </p>
       ) : (
         <>
-          <p className="mt-2 mb-5 text-sm text-brand-text-secondary">
+          <p className={intro}>
             {token
-              ? 'Resetting your password signs out your developer sessions. Your registered authenticators stay active.'
+              ? 'Resetting your password signs out your workspace sessions. Your registered authenticators stay active.'
               : 'Use the email address you sign in with.'}
           </p>
           {error && (
@@ -88,7 +83,7 @@ export default function ControlRecoveryPage() {
           <form className="grid gap-4" onSubmit={(e) => void handleSubmit(e)}>
             {token ? (
               <>
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className="grid gap-1.5 text-[13px] font-medium text-zinc-200">
                   New password
                   <input
                     className={field}
@@ -101,7 +96,7 @@ export default function ControlRecoveryPage() {
                     required
                   />
                 </label>
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className="grid gap-1.5 text-[13px] font-medium text-zinc-200">
                   Confirm new password
                   <input
                     className={field}
@@ -116,7 +111,7 @@ export default function ControlRecoveryPage() {
                 </label>
               </>
             ) : (
-              <label className="grid gap-1.5 text-sm font-medium">
+              <label className="grid gap-1.5 text-[13px] font-medium text-zinc-200">
                 Workspace email
                 <input
                   className={field}
@@ -129,12 +124,15 @@ export default function ControlRecoveryPage() {
                 />
               </label>
             )}
-            <Button type="submit" loading={pending} full>
-              {token ? 'Reset password' : 'Send reset link'}
-            </Button>
+            <Submit loading={pending}>{token ? 'Reset password' : 'Send reset link'}</Submit>
           </form>
         </>
       )}
-    </AuthSplitShell>
+      <SwitchMode>
+        <Link scroll={false} href="/control/login" className={quiet}>
+          Back to sign in
+        </Link>
+      </SwitchMode>
+    </div>
   );
 }
