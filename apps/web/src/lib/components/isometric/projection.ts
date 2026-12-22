@@ -63,11 +63,18 @@ export function createIso({ scale = 1, origin = [0, 0] }: { scale?: number; orig
       top: quad(x, y, w, d, Z)
     };
   }
+  function onPlane(plane: 'top' | 'left' | 'right', [x, y, z]: World) {
+    const [ox, oy] = iso(x, y, z);
+    const along = plane === 'right' ? iso(x, y - 1, z) : iso(x + 1, y, z);
+    const down = plane === 'top' ? iso(x, y + 1, z) : iso(x, y, z - 1);
+    const values = [along[0] - ox, along[1] - oy, down[0] - ox, down[1] - oy, ox, oy];
+    return `matrix(${values.map((value) => Math.round(value * 10000) / 10000).join(' ')})`;
+  }
   function shift(dx: number, dy: number, dz: number) {
     const [x, y] = iso(dx, dy, dz);
     return `translate(${x - origin[0]}px,${y - origin[1]}px)`;
   }
-  return { iso, seg, face, quad, slab, shift };
+  return { iso, seg, face, quad, slab, onPlane, shift };
 }
 
 export function depthSort<T extends Box>(items: T[]) {
