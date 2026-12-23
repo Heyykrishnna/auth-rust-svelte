@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import {
   useImperativeHandle,
   useState,
@@ -121,7 +122,9 @@ export function UriListManager({
               <path d="M120 128a8 8 0 0 1-8 8H40a8 8 0 0 1 0-16h72a8 8 0 0 1 8 8Zm-69.66-42.34a8 8 0 0 0 11.32-11.32l-32-32a8 8 0 0 0-11.32 0l-32 32a8 8 0 0 0 11.32 11.32L24 59.31V96a8 8 0 0 0 16 0V59.31Zm173.66-45.66h-88a16 16 0 0 0-16 16v32a8 8 0 0 0 16 0V56h88v144h-88v-32a8 8 0 0 0-16 0v32a16 16 0 0 0 16 16h88a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Z" />
             </svg>
           )}
-          <span className="truncate text-xs font-semibold tracking-tight text-white">{title}</span>
+          <span className="truncate text-xs font-semibold tracking-tight text-brand-text-primary">
+            {title}
+          </span>
         </div>
       </div>
 
@@ -134,11 +137,11 @@ export function UriListManager({
           disabled={disabled}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          className="h-8 min-w-0 flex-1 rounded-l-md border border-r-0 border-brand-border-hover bg-brand-surface-input px-2.5 font-mono text-xs text-brand-text-primary outline-none placeholder:text-brand-text-muted focus:border-[#296FF0] focus:ring-1 focus:ring-[#296FF0]"
+          className={`${controlField} flex-1 rounded-r-none! border-r-0! font-mono`}
         />
         <button
           type="button"
-          className="inline-flex h-8 shrink-0 action-button items-center gap-1 rounded-r-md px-2.5 text-xs font-semibold"
+          className="inline-flex h-10 shrink-0 action-button items-center gap-1 rounded-l-none! px-2.5 text-xs font-semibold"
           disabled={disabled}
           onClick={handleAddClick}
         >
@@ -175,7 +178,10 @@ export function UriListManager({
               key={`${item}-${index}`}
               className="flex items-center justify-between gap-1.5 rounded border border-brand-border bg-brand-surface-card px-2 py-1 text-xs transition-colors hover:border-brand-border-hover"
             >
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-white" title={item}>
+              <span
+                className="min-w-0 flex-1 truncate font-mono text-xs text-brand-text-primary"
+                title={item}
+              >
                 {item}
               </span>
               <div className="flex shrink-0 items-center gap-0.5">

@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '$lib/api/client';
@@ -51,9 +52,6 @@ const RISK_LABELS: Record<string, string> = {
   impossible_travel: 'The reported locations changed faster than local travel would allow',
   possible_account_takeover: 'Multiple indicators suggest possible account takeover'
 };
-
-const INPUT_CLASS =
-  'min-h-10 w-full min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm text-brand-text-primary outline-none focus:border-neutral-300 focus:ring-1 focus:ring-neutral-300';
 
 export function AccountSecurityPanel() {
   const router = useRouter();
@@ -229,8 +227,8 @@ export function AccountSecurityPanel() {
       />
 
       {overviewError ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-700 bg-neutral-900 p-4">
-          <p className="text-sm text-neutral-200" role="alert">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-border bg-brand-surface-card p-4">
+          <p className="text-sm text-brand-text-primary" role="alert">
             {overviewError}
           </p>
           <Button size="sm" onClick={() => void load()}>
@@ -256,14 +254,14 @@ export function AccountSecurityPanel() {
         >
           <form className="grid gap-4 text-sm" onSubmit={(e) => void changePassword(e)}>
             {passwordError ? (
-              <p className="text-sm text-neutral-200" role="alert">
+              <p className="text-sm text-brand-text-primary" role="alert">
                 {passwordError}
               </p>
             ) : null}
             <label className="grid gap-1.5 font-medium">
               Current password
               <input
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.currentTarget.value)}
@@ -274,7 +272,7 @@ export function AccountSecurityPanel() {
             <label className="grid gap-1.5 font-medium">
               New password
               <input
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.currentTarget.value)}
@@ -294,7 +292,7 @@ export function AccountSecurityPanel() {
             <label className="grid gap-1.5 font-medium">
               Confirm new password
               <input
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 type="password"
                 value={confirmation}
                 onChange={(e) => setConfirmation(e.currentTarget.value)}
@@ -305,7 +303,7 @@ export function AccountSecurityPanel() {
               />
             </label>
             <div className="justify-self-start">
-              <Button type="submit" loading={changingPassword}>
+              <Button variant="success" type="submit" loading={changingPassword}>
                 Update password
               </Button>
             </div>
@@ -447,7 +445,7 @@ export function AccountSecurityPanel() {
         onCancel={() => setSelectedSession(undefined)}
       >
         {sessionError ? (
-          <p className="text-sm text-neutral-200" role="alert">
+          <p className="text-sm text-brand-text-primary" role="alert">
             {sessionError}
           </p>
         ) : null}

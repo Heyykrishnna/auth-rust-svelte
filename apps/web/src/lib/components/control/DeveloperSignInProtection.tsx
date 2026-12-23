@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useId, useState, type FormEvent } from 'react';
 import {
   developerSecurityApi as api,
@@ -129,7 +130,7 @@ export function DeveloperSignInProtection({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   id={`${id}-browser-name`}
-                  className="min-h-10 w-full min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm outline-none focus:border-action focus:ring-1 focus:ring-action"
+                  className={`${controlField} w-full`}
                   value={label}
                   onChange={(e) => setLabel(e.currentTarget.value)}
                   maxLength={80}

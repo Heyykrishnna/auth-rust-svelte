@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type {
@@ -34,9 +35,6 @@ interface ProviderDraft {
   client_secret: string;
   scopes: string;
 }
-
-const INPUT_CLASS =
-  'h-9 w-full rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 text-sm text-brand-text-primary outline-none transition-colors focus:border-[#296ff0] disabled:cursor-not-allowed disabled:opacity-50';
 
 function buildInitialProviderDrafts(
   providers: OAuthProviderConfigDto[]
@@ -258,7 +256,7 @@ function AuthConfigFormInner({
               </span>
               <input
                 type="number"
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 min={60}
                 max={86400}
                 value={accessTokenTtlSecs}
@@ -273,7 +271,7 @@ function AuthConfigFormInner({
               </span>
               <input
                 type="number"
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 min={300}
                 value={sessionTtlSecs}
                 onChange={(e) => setSessionTtlSecs(Number(e.currentTarget.value))}
@@ -289,7 +287,7 @@ function AuthConfigFormInner({
               </span>
               <input
                 type="number"
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 min={8}
                 max={64}
                 value={minPasswordLength}
@@ -345,7 +343,7 @@ function AuthConfigFormInner({
               </span>
               <input
                 type="text"
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 value={brandAppName}
                 onChange={(e) => setBrandAppName(e.currentTarget.value)}
                 disabled={!canEditPolicies}
@@ -358,7 +356,7 @@ function AuthConfigFormInner({
               </span>
               <input
                 type="email"
-                className={INPUT_CLASS}
+                className={`${controlField} w-full`}
                 value={brandSupportEmail}
                 onChange={(e) => setBrandSupportEmail(e.currentTarget.value)}
                 disabled={!canEditPolicies}
@@ -373,7 +371,7 @@ function AuthConfigFormInner({
             </span>
             <input
               type="url"
-              className={INPUT_CLASS}
+              className={`${controlField} w-full`}
               value={brandLogoUrl}
               onChange={(e) => setBrandLogoUrl(e.currentTarget.value)}
               disabled={!canEditPolicies}
@@ -404,6 +402,7 @@ function AuthConfigFormInner({
         </div>
         <div className="flex justify-end border-t border-brand-border pt-3 lg:col-span-2">
           <Button
+            variant="success"
             type="submit"
             size="sm"
             loading={savingPolicy}
@@ -467,7 +466,9 @@ function AuthConfigFormInner({
 
                 <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-md border border-brand-border bg-brand-surface-card px-2.5 py-2">
                   <span className="text-[11px] text-brand-text-secondary">Callback URL</span>
-                  <code className="truncate text-xs text-neutral-300">{p.callback_url}</code>
+                  <code className="truncate text-xs text-brand-text-secondary">
+                    {p.callback_url}
+                  </code>
                   <CopyButton
                     label="Copy Callback URL"
                     onClick={() => void copyText(p.callback_url, 'Callback URL')}
@@ -491,7 +492,7 @@ function AuthConfigFormInner({
                       </span>
                       <input
                         type="text"
-                        className={INPUT_CLASS}
+                        className={`${controlField} w-full`}
                         value={draft.client_id}
                         onChange={(e) =>
                           updateProviderDraft(p.provider, { client_id: e.currentTarget.value })
@@ -507,7 +508,7 @@ function AuthConfigFormInner({
                       </span>
                       <input
                         type="password"
-                        className={INPUT_CLASS}
+                        className={`${controlField} w-full`}
                         value={draft.client_secret}
                         onChange={(e) =>
                           updateProviderDraft(p.provider, { client_secret: e.currentTarget.value })
@@ -525,7 +526,7 @@ function AuthConfigFormInner({
                   </span>
                   <input
                     type="text"
-                    className={INPUT_CLASS}
+                    className={`${controlField} w-full`}
                     value={draft.scopes}
                     onChange={(e) =>
                       updateProviderDraft(p.provider, { scopes: e.currentTarget.value })
@@ -536,6 +537,7 @@ function AuthConfigFormInner({
 
                 <div className="mt-1 flex justify-end border-t border-brand-border pt-3">
                   <Button
+                    variant="success"
                     size="sm"
                     loading={savingProvider === p.provider}
                     disabled={!canEditProviders || savingProvider === p.provider}

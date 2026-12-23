@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useId, useState, type FormEvent } from 'react';
 import {
   developerSecurityApi as api,
@@ -18,9 +19,6 @@ interface DeveloperAuthenticatorsProps {
   refresh: () => Promise<void>;
   handleError: (error: unknown) => Promise<boolean>;
 }
-
-const FIELD_CLASS =
-  'min-h-10 w-full min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm text-brand-text-primary outline-none focus:border-action focus:ring-1 focus:ring-action';
 
 export function DeveloperAuthenticators({
   security,
@@ -128,7 +126,7 @@ export function DeveloperAuthenticators({
                 <label className="grid gap-1.5 text-sm font-medium">
                   Current password
                   <input
-                    className={FIELD_CLASS}
+                    className={`${controlField} w-full`}
                     type="password"
                     autoComplete="current-password"
                     value={password}
@@ -140,7 +138,7 @@ export function DeveloperAuthenticators({
                   <label className="grid gap-1.5 text-sm font-medium">
                     Authenticator or backup code
                     <input
-                      className={FIELD_CLASS}
+                      className={`${controlField} w-full`}
                       autoComplete="one-time-code"
                       value={secondFactor}
                       onChange={(e) => setSecondFactor(e.currentTarget.value)}
@@ -150,7 +148,7 @@ export function DeveloperAuthenticators({
                   </label>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
-                  <Button type="submit" size="sm" disabled={busy}>
+                  <Button variant="success" type="submit" size="sm" disabled={busy}>
                     Verify identity
                   </Button>
                   {security.passkeys_configured && passkeySupported && security.passkeys.length ? (
@@ -221,7 +219,12 @@ export function DeveloperAuthenticators({
               </div>
               <OtpInput value={otp} onChange={setOtp} disabled={busy || !verified} />
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" size="sm" disabled={!verified || otp.length !== 6 || busy}>
+                <Button
+                  variant="success"
+                  type="submit"
+                  size="sm"
+                  disabled={!verified || otp.length !== 6 || busy}
+                >
                   Confirm setup
                 </Button>
                 <Button
@@ -335,7 +338,7 @@ export function DeveloperAuthenticators({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   id={`${id}-key-name`}
-                  className={FIELD_CLASS}
+                  className={`${controlField} w-full`}
                   value={label}
                   onChange={(e) => setLabel(e.currentTarget.value)}
                   maxLength={80}
