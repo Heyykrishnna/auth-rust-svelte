@@ -6,6 +6,7 @@ import { CopyButton } from '$lib/components/CopyButton';
 import { RefreshButton } from '$lib/components/RefreshButton';
 import { addToast } from '$lib/components/Toast';
 import { computeSuccessRate, formatRelativeTimestamp } from '$lib/control/permissions';
+import { Highlight } from './WorkspaceSummaryCards';
 import { SectionHeader } from './SectionHeader';
 
 interface OverviewPanelProps {
@@ -85,23 +86,25 @@ export function OverviewPanel({
       ) : (
         <>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr]">
-            <article className="flex min-w-0 flex-col justify-between gap-5 task-surface p-5 text-brand-text-primary sm:col-span-2 xl:col-span-1">
-              <h2 className="m-0 text-sm font-semibold text-brand-text-primary">
-                Users in this environment
-              </h2>
-              <div>
-                <p className="m-0 font-heading text-5xl leading-none font-bold tracking-tight text-brand-text-primary tabular-nums">
-                  {overview.total_users.toLocaleString()}
+            <div className="grid min-w-0 sm:col-span-2 xl:col-span-1">
+              <Highlight>
+                <h2 className="m-0 text-sm font-semibold text-action-ink">
+                  Users in this environment
+                </h2>
+                <div>
+                  <p className="m-0 font-heading text-5xl leading-none font-bold tracking-tight text-action-ink tabular-nums">
+                    {overview.total_users.toLocaleString()}
+                  </p>
+                  <p className="mt-3 text-sm text-action-ink">
+                    {overview.active_users} active · {overview.suspended_users} suspended ·{' '}
+                    {overview.unverified_users} unverified
+                  </p>
+                </div>
+                <p className="m-0 border-t border-white/30 pt-3 text-sm font-medium text-action-ink">
+                  {overview.active_sessions.toLocaleString()} active sessions
                 </p>
-                <p className="mt-3 text-sm text-brand-text-secondary">
-                  {overview.active_users} active · {overview.suspended_users} suspended ·{' '}
-                  {overview.unverified_users} unverified
-                </p>
-              </div>
-              <p className="m-0 border-t border-brand-border pt-3 text-sm font-medium text-brand-text-primary">
-                {overview.active_sessions.toLocaleString()} active sessions
-              </p>
-            </article>
+              </Highlight>
+            </div>
 
             <article className="grid min-w-0 content-start gap-3 task-surface p-5">
               <h2 className="m-0 text-sm font-semibold text-brand-text-primary">Authentication</h2>
@@ -167,7 +170,7 @@ export function OverviewPanel({
                   </p>
                 </div>
                 <div
-                  className="inline-flex rounded-md border border-brand-border bg-brand-surface p-0.5"
+                  className="inline-flex max-w-full flex-wrap rounded-xl border border-brand-border bg-brand-surface p-1"
                   role="tablist"
                   aria-label="SDK snippet language"
                 >
@@ -184,9 +187,9 @@ export function OverviewPanel({
                       role="tab"
                       aria-selected={snippetTab === id}
                       onClick={() => setSnippetTab(id)}
-                      className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs font-medium ${
+                      className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs font-medium transition-colors duration-150 hover:text-brand-lime ${
                         snippetTab === id
-                          ? 'bg-white text-brand-surface'
+                          ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                           : 'bg-transparent text-brand-text-secondary'
                       }`}
                     >
@@ -234,7 +237,7 @@ export function OverviewPanel({
               </div>
 
               <div className="relative rounded-lg border border-brand-border bg-brand-surface p-4">
-                <pre className="m-0 overflow-x-auto text-xs leading-relaxed text-neutral-300">
+                <pre className="m-0 overflow-x-auto text-xs leading-relaxed text-brand-text-secondary">
                   <code>{snippetText}</code>
                 </pre>
                 <CopyButton
