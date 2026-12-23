@@ -1,3 +1,5 @@
+import { iconButton } from './controlStyles';
+
 interface RefreshButtonProps {
   loading?: boolean;
   disabled?: boolean;
@@ -16,7 +18,7 @@ export function RefreshButton({
   return (
     <button
       type="button"
-      className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-zinc-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`${iconButton} ${className}`}
       title={label}
       aria-label={label}
       disabled={disabled || loading}

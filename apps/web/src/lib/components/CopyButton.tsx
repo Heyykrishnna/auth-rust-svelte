@@ -1,5 +1,7 @@
 'use client';
 
+import { iconButton } from './controlStyles';
+
 interface CopyButtonProps {
   value?: string;
   label?: string;
@@ -25,7 +27,7 @@ export function CopyButton({ value, label = 'Copy', className = '', onClick }: C
   return (
     <button
       type="button"
-      className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-zinc-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`${iconButton} ${className}`}
       title={label}
       aria-label={label}
       onClick={() => void handleClick()}

@@ -14,7 +14,7 @@ export function DeleteButton({
   return (
     <button
       type="button"
-      className={`inline-flex size-8 h-8 min-h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-red-500 transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-brand-danger-text transition-colors duration-150 hover:bg-brand-danger-soft disabled:cursor-not-allowed disabled:opacity-50 motion-safe:active:scale-97 ${className}`}
       title={label}
       aria-label={label}
       disabled={disabled}

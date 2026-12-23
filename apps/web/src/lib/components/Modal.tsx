@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { iconButton } from './controlStyles';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -9,7 +10,7 @@ interface ModalProps {
   description?: string;
   confirmText?: string;
   cancelText?: string;
-  variant?: 'danger' | 'primary';
+  variant?: 'danger' | 'primary' | 'success';
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -67,18 +68,18 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-xl border-0 bg-transparent p-0 text-brand-text-primary backdrop:bg-black/80"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto overscroll-contain rounded-2xl border-0 bg-transparent p-0 text-brand-text-primary shadow-[0_16px_64px_-12px_rgb(16_24_40/0.25),0_2px_8px_rgb(16_24_40/0.08)] backdrop:bg-slate-950/40"
       aria-label={title}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
     >
       {open ? (
         <div
-          className={`w-full max-w-lg overflow-hidden rounded-xl border bg-brand-surface-card shadow-2xl ${
-            variant === 'danger' ? 'border-brand-danger-border' : 'border-brand-border-focus'
+          className={`w-full max-w-lg rounded-2xl border bg-brand-surface-card ${
+            variant === 'danger' ? 'border-brand-danger-border' : 'border-brand-border'
           }`}
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
+          <div className="flex items-start justify-between gap-3 px-4 pt-5 pb-2 sm:px-6 sm:pt-6">
             <div className="grid min-w-0 gap-1.5">
               <h3 className="m-0 font-heading text-lg font-semibold text-brand-text-primary">
                 {title}
@@ -91,7 +92,7 @@ export function Modal({
             </div>
             <button
               type="button"
-              className="inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-zinc-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-action-focus"
+              className={iconButton}
               onClick={onCancel}
               disabled={loading}
               aria-label="Close dialog"
@@ -112,20 +113,15 @@ export function Modal({
           </div>
 
           {children ? (
-            <div className="px-6 py-2 text-sm leading-relaxed text-brand-text-secondary">
+            <div className="px-4 py-2 text-sm leading-relaxed text-brand-text-secondary sm:px-6">
               {children}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-end gap-3 px-6 pt-4 pb-6">
-            <button
-              type="button"
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-              onClick={onCancel}
-              disabled={loading}
-            >
+          <div className="mt-4 flex flex-col-reverse gap-2 border-t border-brand-border px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3 sm:px-6">
+            <Button variant="secondary" onClick={onCancel} disabled={loading}>
               {cancelText}
-            </button>
+            </Button>
             <Button variant={variant} onClick={onConfirm} disabled={loading} loading={loading}>
               {confirmText}
             </Button>
