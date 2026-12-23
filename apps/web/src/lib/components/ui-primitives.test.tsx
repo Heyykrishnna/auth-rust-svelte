@@ -170,6 +170,26 @@ describe('Core UI components', () => {
     expect(onChange).toHaveBeenCalledWith('owner');
   });
 
+  it('dismisses a dropdown inside a dialog before closing the dialog', () => {
+    const cancel = vi.fn();
+    render(
+      <Modal open title="Add member" onConfirm={vi.fn()} onCancel={cancel}>
+        <Dropdown
+          label="Member role"
+          value="viewer"
+          options={[{ value: 'viewer', label: 'Viewer' }]}
+        />
+      </Modal>
+    );
+    const trigger = screen.getByRole('combobox');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(fireEvent.keyDown(trigger, { key: 'Escape' })).toBe(false);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it('toggles SelectionRow unless disabled', () => {
     const onChange = vi.fn();
     const { rerender } = render(
