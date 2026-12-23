@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { WorkspaceSummary } from '$lib/api/types';
@@ -93,8 +94,11 @@ export function WorkspaceSettings({ workspace, onUpdated }: WorkspaceSettingsPro
 
   return (
     <>
-      <header className="border-b border-brand-border pb-4">
+      <header className="grid gap-1.5">
         <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+        <p className="text-sm leading-relaxed text-brand-text-secondary">
+          Manage your workspace name, logo, and identifiers.
+        </p>
       </header>
 
       <section className="min-w-0 task-surface" aria-labelledby="workspace-profile-heading">
@@ -191,7 +195,7 @@ export function WorkspaceSettings({ workspace, onUpdated }: WorkspaceSettingsPro
             <div className="grid max-w-lg min-w-0 gap-3">
               <input
                 id="workspace-profile-name"
-                className="min-h-10 min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm text-brand-text-primary outline-none focus:border-brand-lime focus:ring-1 focus:ring-brand-lime"
+                className={controlField}
                 value={name}
                 onChange={(event) => setDraft(event.currentTarget.value)}
                 readOnly={!canEdit || Boolean(pending)}
@@ -207,6 +211,7 @@ export function WorkspaceSettings({ workspace, onUpdated }: WorkspaceSettingsPro
               {canEdit && dirty ? (
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button
+                    variant="secondary"
                     size="sm"
                     disabled={Boolean(pending)}
                     onClick={() => {
@@ -217,6 +222,7 @@ export function WorkspaceSettings({ workspace, onUpdated }: WorkspaceSettingsPro
                     Discard
                   </Button>
                   <Button
+                    variant="success"
                     size="sm"
                     type="submit"
                     disabled={Boolean(pending)}

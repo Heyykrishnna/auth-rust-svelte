@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { WorkspaceMemberDto, WorkspaceRole, WorkspaceSummary } from '$lib/api/types';
@@ -291,7 +292,7 @@ export function WorkspaceTeam({
           <label className="grid gap-1.5 font-medium text-brand-text-primary">
             Developer email
             <input
-              className="min-h-10 min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 outline-none focus:border-brand-lime focus:ring-1 focus:ring-brand-lime"
+              className={controlField}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.currentTarget.value)}

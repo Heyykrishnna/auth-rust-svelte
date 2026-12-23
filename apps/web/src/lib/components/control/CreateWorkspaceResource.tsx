@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { useRef, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { CreatedApplicationResponse, WorkspaceSummary } from '$lib/api/types';
@@ -12,9 +13,6 @@ interface CreateWorkspaceResourceProps {
   onWorkspaceCreated: (workspace: WorkspaceSummary) => void;
   onClose: () => void;
 }
-
-const FIELD_CLASS =
-  'min-h-10 w-full min-w-0 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 py-2 text-sm text-brand-text-primary outline-none placeholder:text-brand-text-muted focus:border-brand-lime focus:ring-1 focus:ring-brand-lime';
 
 export function CreateWorkspaceResource({
   workspaceId,
@@ -97,7 +95,7 @@ export function CreateWorkspaceResource({
         <label className="grid gap-1.5 font-medium text-brand-text-primary">
           {workspaceId ? 'Application name' : 'Workspace name'}
           <input
-            className={FIELD_CLASS}
+            className={`${controlField} w-full`}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
             required
@@ -107,7 +105,7 @@ export function CreateWorkspaceResource({
         <label className="grid gap-1.5 font-medium text-brand-text-primary">
           {workspaceId ? 'Application slug' : 'Workspace slug'}
           <input
-            className={FIELD_CLASS}
+            className={`${controlField} w-full`}
             value={customSlug ? slug : defaultSlug}
             onChange={(e) => {
               setCustomSlug(true);
@@ -126,7 +124,7 @@ export function CreateWorkspaceResource({
               <span className="font-normal text-brand-text-secondary">(optional)</span>
             </span>
             <input
-              className={FIELD_CLASS}
+              className={`${controlField} w-full`}
               value={redirect}
               onChange={(e) => setRedirect(e.currentTarget.value)}
               type="url"

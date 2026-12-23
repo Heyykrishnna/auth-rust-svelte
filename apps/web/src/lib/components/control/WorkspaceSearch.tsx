@@ -1,5 +1,7 @@
 'use client';
 
+import { controlSurface } from '../controlStyles';
+
 interface WorkspaceSearchProps {
   label: string;
   value: string;
@@ -8,9 +10,9 @@ interface WorkspaceSearchProps {
 
 export function WorkspaceSearch({ label, value, onChange }: WorkspaceSearchProps) {
   return (
-    <label className="flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 text-brand-text-secondary focus-within:border-brand-lime">
+    <label className={`${controlSurface} flex h-10 items-center gap-2.5 px-3`}>
       <svg
-        className="size-4 shrink-0"
+        className="size-4 shrink-0 text-brand-text-muted"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -22,7 +24,7 @@ export function WorkspaceSearch({ label, value, onChange }: WorkspaceSearchProps
       </svg>
       <input
         type="search"
-        className="w-full min-w-0 bg-transparent py-2 text-sm text-brand-text-primary outline-none placeholder:text-brand-text-muted"
+        className="w-full min-w-0 bg-transparent py-1.5 text-base text-brand-text-primary outline-none placeholder:text-brand-text-muted sm:text-sm"
         aria-label={label}
         placeholder={label}
         value={value}
