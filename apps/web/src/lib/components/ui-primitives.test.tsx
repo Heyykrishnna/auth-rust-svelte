@@ -299,20 +299,38 @@ describe('Core UI components', () => {
     expect(onTopAction).toHaveBeenCalledTimes(1);
   });
 
-  it('renders and dismisses Toast notifications', () => {
-    render(<Toast />);
-    let id = '';
-    act(() => {
-      id = addToast('Rotation complete', 'success', 0);
-    });
+  it('renders and dismisses Toast notifications without a progress bar', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Toast monochrome />);
+      let id = '';
+      act(() => {
+        id = addToast('Rotation complete', 'success', 0);
+      });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Rotation complete');
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('Rotation complete');
+      expect(container.querySelector('[style*="scaleX"]')).toBeNull();
 
-    act(() => {
-      removeToast(id);
-    });
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+      act(() => {
+        removeToast(id);
+        addToast('Auto dismisses cleanly', 'info', 2000);
+      });
+      const toastItem = screen.getByRole('status').closest('li');
+      expect(toastItem).not.toBeNull();
+      if (toastItem) fireEvent.pointerEnter(toastItem);
+      act(() => vi.advanceTimersByTime(3000));
+      expect(screen.getByRole('status')).toHaveTextContent('Auto dismisses cleanly');
+
+      if (toastItem) fireEvent.pointerLeave(toastItem);
+      act(() => vi.advanceTimersByTime(2000));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders Navbar links based on authentication and admin role', () => {

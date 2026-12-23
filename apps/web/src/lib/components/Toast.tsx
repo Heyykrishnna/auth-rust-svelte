@@ -11,7 +11,7 @@ export function Toast({ monochrome = false }: { monochrome?: boolean }) {
   return (
     <section
       aria-label="Notifications"
-      className="pointer-events-none fixed inset-x-3 bottom-3 z-50 sm:right-5 sm:bottom-5 sm:left-auto sm:w-96"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 sm:right-5 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:left-auto sm:w-92"
     >
       <ol className="m-0 grid list-none gap-2.5 p-0">
         {toasts.map((toast) => (

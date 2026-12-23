@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { clsx } from 'clsx';
 import type { ToastType } from '$lib/stores/toast';
 
 interface ToastItemProps {
@@ -11,39 +12,33 @@ interface ToastItemProps {
   onDismiss: () => void;
 }
 
-const STYLES: Record<
-  ToastType,
-  { label: string; color: string; border: string; iconBg: string; bar: string }
-> = {
-  success: {
-    label: 'Success',
-    color: 'text-emerald-400',
-    border: 'border-emerald-500/30',
-    iconBg: 'bg-emerald-500/15',
-    bar: 'bg-emerald-500'
-  },
-  error: {
-    label: 'Error',
-    color: 'text-red-400',
-    border: 'border-red-500/30',
-    iconBg: 'bg-red-500/15',
-    bar: 'bg-red-500'
-  },
-  warning: {
-    label: 'Warning',
-    color: 'text-amber-400',
-    border: 'border-amber-500/30',
-    iconBg: 'bg-amber-500/15',
-    bar: 'bg-amber-500'
-  },
-  info: {
-    label: 'Information',
-    color: 'text-[#296FF0]',
-    border: 'border-[#296FF0]/30',
-    iconBg: 'bg-[#296FF0]/15',
-    bar: 'bg-[#296FF0]'
-  }
-};
+const STYLES: Record<ToastType, { label: string; color: string; border: string; iconBg: string }> =
+  {
+    success: {
+      label: 'Success',
+      color: 'text-emerald-400',
+      border: 'border-emerald-500/25',
+      iconBg: 'bg-emerald-500/15'
+    },
+    error: {
+      label: 'Error',
+      color: 'text-red-400',
+      border: 'border-red-500/25',
+      iconBg: 'bg-red-500/15'
+    },
+    warning: {
+      label: 'Warning',
+      color: 'text-amber-400',
+      border: 'border-amber-500/25',
+      iconBg: 'bg-amber-500/15'
+    },
+    info: {
+      label: 'Information',
+      color: 'text-blue-400',
+      border: 'border-blue-500/25',
+      iconBg: 'bg-blue-500/15'
+    }
+  };
 
 export function ToastItem({
   message,
@@ -55,41 +50,52 @@ export function ToastItem({
   const style = monochrome
     ? {
         label: STYLES[type].label,
-        color: 'text-white',
-        border: 'border-neutral-600',
-        iconBg: 'bg-neutral-800',
-        bar: 'bg-neutral-400'
+        color: 'text-zinc-100',
+        border: 'border-zinc-800',
+        iconBg: 'bg-zinc-800/90'
       }
     : STYLES[type];
 
-  const [remaining, setRemaining] = useState(duration);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const remainingRef = useRef(duration);
+  const startedAtRef = useRef(0);
+  const onDismissRef = useRef(onDismiss);
 
   useEffect(() => {
-    if (duration <= 0) return;
-
-    let previous = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      if (!hovered && !focused) {
-        setRemaining((prev) => Math.max(0, prev - (now - previous)));
-      }
-      previous = now;
-    }, 80);
-
-    return () => clearInterval(timer);
-  }, [duration, hovered, focused]);
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
 
   useEffect(() => {
-    if (duration > 0 && remaining === 0) {
-      onDismiss();
+    remainingRef.current = duration;
+  }, [duration]);
+
+  useEffect(() => {
+    if (duration <= 0 || hovered || focused) return;
+    if (remainingRef.current <= 0) {
+      onDismissRef.current();
+      return;
     }
-  }, [duration, remaining, onDismiss]);
+
+    startedAtRef.current = performance.now();
+    const timer = window.setTimeout(() => {
+      remainingRef.current = 0;
+      onDismissRef.current();
+    }, remainingRef.current);
+
+    return () => {
+      window.clearTimeout(timer);
+      const elapsed = performance.now() - startedAtRef.current;
+      remainingRef.current = Math.max(0, remainingRef.current - elapsed);
+    };
+  }, [duration, hovered, focused]);
 
   return (
     <li
-      className={`pointer-events-auto relative isolate min-w-0 overflow-hidden rounded-xl border ${style.border} bg-[#181818] text-white shadow-2xl transition-[opacity,transform,color,background-color,border-color] duration-200 ease-out motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0`}
+      className={clsx(
+        'pointer-events-auto relative isolate min-w-0 overflow-hidden rounded-xl border bg-zinc-900/95 text-white shadow-[0_14px_32px_-10px_rgba(0,0,0,0.65)] backdrop-blur-md transition-[opacity,transform,border-color] duration-200 ease-out motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0',
+        style.border
+      )}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -99,9 +105,13 @@ export function ToastItem({
         )
       }
     >
-      <div className="flex min-w-0 items-start gap-3 p-4">
+      <div className="flex min-w-0 items-start gap-3 px-4 py-3.5">
         <span
-          className={`grid size-8 shrink-0 place-items-center rounded-lg ${style.iconBg} ${style.color}`}
+          className={clsx(
+            'grid size-8 shrink-0 place-items-center rounded-lg border border-white/6',
+            style.iconBg,
+            style.color
+          )}
           aria-hidden="true"
         >
           {type === 'success' ? (
@@ -110,7 +120,7 @@ export function ToastItem({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -122,7 +132,7 @@ export function ToastItem({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -134,11 +144,11 @@ export function ToastItem({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M8 3V9M8 12.5V13" />
+              <path d="M8 3.5V9M8 12.25V12.75" />
             </svg>
           ) : (
             <svg
@@ -146,7 +156,7 @@ export function ToastItem({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -155,16 +165,14 @@ export function ToastItem({
           )}
         </span>
 
-        <div className="min-w-0 flex-1 pt-0.5" role={type === 'error' ? 'alert' : 'status'}>
-          <p className={`text-xs font-semibold ${style.color}`}>{style.label}</p>
-          <p className="mt-0.5 text-sm leading-snug wrap-break-word text-brand-text-primary">
-            {message}
-          </p>
+        <div className="min-w-0 flex-1" role={type === 'error' ? 'alert' : 'status'}>
+          <p className={clsx('text-[13px] leading-5 font-medium', style.color)}>{style.label}</p>
+          <p className="mt-0.5 text-[13px] leading-5 wrap-break-word text-zinc-300">{message}</p>
         </div>
 
         <button
           type="button"
-          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-zinc-400 transition-colors hover:text-white"
+          className="-mr-1.5 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-zinc-400 transition-colors hover:bg-zinc-800/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-400"
           onClick={onDismiss}
           aria-label="Dismiss notification"
         >
@@ -173,22 +181,13 @@ export function ToastItem({
             viewBox="0 0 14 14"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
+            strokeWidth="1.75"
             strokeLinecap="round"
           >
-            <path d="M2 2L12 12M12 2L2 12" />
+            <path d="M2.5 2.5L11.5 11.5M11.5 2.5L2.5 11.5" />
           </svg>
         </button>
       </div>
-
-      {duration > 0 ? (
-        <div className="absolute inset-x-0 bottom-0 h-0.5 w-full bg-zinc-800">
-          <div
-            className={`h-full ${style.bar} origin-left transition-transform duration-100 ease-linear`}
-            style={{ transform: `scaleX(${remaining / duration})` }}
-          />
-        </div>
-      ) : null}
     </li>
   );
 }
