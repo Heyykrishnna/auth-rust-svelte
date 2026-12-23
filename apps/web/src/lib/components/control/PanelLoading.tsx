@@ -1,3 +1,19 @@
+import { Button } from '$lib/components/Button';
+
+export function PanelError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex min-h-24 flex-wrap items-center justify-between gap-3 task-surface p-5"
+    >
+      <p className="text-sm wrap-anywhere text-brand-danger-text">{message}</p>
+      <Button size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 export function PanelLoading({ label }: { label: string }) {
   return (
     <div

@@ -24,7 +24,7 @@ export function Inspector({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-0 m-0 flex h-dvh max-h-dvh w-full max-w-none justify-end overflow-hidden border-0 bg-transparent p-0 text-brand-text-primary [--dialog-enter:translateX(12px)] backdrop:bg-black/65 [&>aside]:max-w-[40rem]"
+      className="fixed inset-0 m-0 flex h-dvh max-h-dvh w-full max-w-none justify-end overflow-hidden border-0 bg-transparent p-0 text-brand-text-primary [--dialog-enter:translateX(12px)] backdrop:bg-slate-950/40 [&>aside]:max-w-[40rem] [&>aside]:shadow-2xl"
     >
       {children}
     </dialog>

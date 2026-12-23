@@ -18,7 +18,7 @@ export function WorkspaceAvatar({ workspace, alt = '', className = '' }: Workspa
 
   return (
     <span
-      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg border border-brand-success-border bg-brand-success-soft font-heading font-bold text-brand-lime ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg border border-blue-100 bg-brand-lime-soft font-heading font-bold text-brand-lime ${className}`}
     >
       {source && source !== failedSource ? (
         <img
