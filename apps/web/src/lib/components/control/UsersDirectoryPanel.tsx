@@ -1,9 +1,10 @@
 'use client';
 
+import { controlField, controlTable } from '../controlStyles';
 import { Inspector } from './Inspector';
-import { PanelLoading } from './PanelLoading';
+import { PanelError, PanelLoading } from './PanelLoading';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { controlApi } from '$lib/api/control';
 import type {
   EnvironmentKind,
@@ -23,9 +24,6 @@ interface UsersDirectoryPanelProps {
   canMutate: boolean;
 }
 
-const INPUT_CLASS =
-  'rounded-md border border-brand-border bg-brand-surface px-3 py-2 font-mono text-xs text-brand-text-primary outline-none';
-
 export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirectoryPanelProps) {
   const [users, setUsers] = useState<EnvironmentUserListItemDto[]>([]);
   const [total, setTotal] = useState(0);
@@ -42,6 +40,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
   const [selectedUser, setSelectedUser] = useState<EnvironmentUserDetailDto | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const detailRequest = useRef(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
 
@@ -50,31 +49,16 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
   const [editPrivateMeta, setEditPrivateMeta] = useState('{}');
   const [metaError, setMetaError] = useState('');
 
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await controlApi.listUsers(appId, envKind, {
-        q: debouncedQuery.trim() || undefined,
-        status: statusTab === 'active' || statusTab === 'suspended' ? statusTab : undefined,
-        email_verified: statusTab === 'unverified' ? false : undefined,
-        role: roleFilter.trim() || undefined,
-        limit,
-        offset
-      });
-      setUsers(res.users);
-      setTotal(res.total);
-    } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to load users', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [appId, envKind, debouncedQuery, statusTab, roleFilter, offset]);
+  const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
 
   useEffect(() => {
     let active = true;
 
     async function run() {
       setLoading(true);
+      setLoadError('');
       try {
         const res = await controlApi.listUsers(appId, envKind, {
           q: debouncedQuery.trim() || undefined,
@@ -89,7 +73,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
         setTotal(res.total);
       } catch (err) {
         if (active) {
-          addToast(err instanceof Error ? err.message : 'Failed to load users', 'error');
+          setLoadError(err instanceof Error ? err.message : 'Failed to load users');
         }
       } finally {
         if (active) setLoading(false);
@@ -100,7 +84,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
     return () => {
       active = false;
     };
-  }, [appId, envKind, debouncedQuery, statusTab, roleFilter, offset]);
+  }, [revision, appId, envKind, debouncedQuery, statusTab, roleFilter, offset]);
 
   useEffect(() => {
     return () => {
@@ -117,22 +101,30 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
     }, 250);
   }
 
+  function closeDetail() {
+    detailRequest.current += 1;
+    setDrawerOpen(false);
+  }
+
   async function openUserDetail(appUserId: string) {
     setSelectedUser(null);
+    const request = ++detailRequest.current;
     setDrawerOpen(true);
     setDetailLoading(true);
     setMetaError('');
     try {
       const detail = await controlApi.getUserDetail(appId, envKind, appUserId);
+      if (request !== detailRequest.current) return;
       setSelectedUser(detail);
       setEditExternalId(detail.external_id ?? '');
       setEditPublicMeta(JSON.stringify(detail.public_metadata ?? {}, null, 2));
       setEditPrivateMeta(JSON.stringify(detail.private_metadata ?? {}, null, 2));
     } catch (err) {
+      if (request !== detailRequest.current) return;
       addToast(err instanceof Error ? err.message : 'Failed to load user details', 'error');
       setDrawerOpen(false);
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   }
 
@@ -148,6 +140,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
       setMetaError('Metadata must be valid JSON objects.');
       return;
     }
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       await controlApi.updateUserMetadata(appId, envKind, selectedUser.app_user_id, {
@@ -156,8 +149,8 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
         private_metadata: parsedPrivate
       });
       addToast('User metadata updated', 'success');
-      await openUserDetail(selectedUser.app_user_id);
-      await loadUsers();
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to update metadata', 'error');
     } finally {
@@ -168,6 +161,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
   async function toggleRole(role: string) {
     if (!selectedUser || !canMutate) return;
     const hasRole = selectedUser.roles.includes(role);
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       await controlApi.updateUserRole(appId, envKind, selectedUser.app_user_id, {
@@ -175,8 +169,8 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
         action: hasRole ? 'revoke' : 'assign'
       });
       addToast(hasRole ? `Revoked role '${role}'` : `Assigned role '${role}'`, 'success');
-      await openUserDetail(selectedUser.app_user_id);
-      await loadUsers();
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to update role', 'error');
     } finally {
@@ -186,6 +180,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
   async function toggleSuspend() {
     if (!selectedUser || !canMutate) return;
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       if (selectedUser.status === 'suspended') {
@@ -200,8 +195,8 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
         );
         addToast('User suspended and active sessions revoked', 'warning');
       }
-      await openUserDetail(selectedUser.app_user_id);
-      await loadUsers();
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Status update failed', 'error');
     } finally {
@@ -211,11 +206,12 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
   async function triggerPasswordReset() {
     if (!selectedUser || !canMutate) return;
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       const res = await controlApi.triggerPasswordReset(appId, envKind, selectedUser.app_user_id);
       addToast(`Password reset triggered for ${res.email}`, 'info');
-      await openUserDetail(selectedUser.app_user_id);
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to trigger password reset', 'error');
     } finally {
@@ -225,12 +221,13 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
   async function revokeAllSessions() {
     if (!selectedUser || !canMutate) return;
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       const res = await controlApi.revokeAllUserSessions(appId, envKind, selectedUser.app_user_id);
       addToast(`Revoked ${res.revoked_sessions} active session(s)`, 'info');
-      await openUserDetail(selectedUser.app_user_id);
-      await loadUsers();
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to revoke sessions', 'error');
     } finally {
@@ -240,12 +237,13 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
 
   async function revokeSingleSession(sessionId: string) {
     if (!selectedUser || !canMutate) return;
+    const request = detailRequest.current;
     setBusyAction(true);
     try {
       await controlApi.revokeSession(appId, envKind, sessionId);
       addToast('Session revoked', 'info');
-      await openUserDetail(selectedUser.app_user_id);
-      await loadUsers();
+      if (request === detailRequest.current) await openUserDetail(selectedUser.app_user_id);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to revoke session', 'error');
     } finally {
@@ -287,9 +285,9 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                   setStatusTab(tab);
                   setOffset(0);
                 }}
-                className={`cursor-pointer rounded-md border-0 px-3 py-1.5 text-xs font-medium ${
+                className={`cursor-pointer rounded-lg border-0 px-3 py-2 text-xs font-medium transition-colors hover:text-brand-lime ${
                   statusTab === tab
-                    ? 'bg-brand-border text-white'
+                    ? 'bg-brand-lime-soft text-brand-lime'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
               >
@@ -301,16 +299,16 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="search"
-              className="w-full rounded-lg border border-brand-border bg-brand-surface-card px-3 py-2 text-xs text-brand-text-primary outline-none focus:border-white sm:w-70"
+              className={`${controlField} w-full sm:w-70`}
               value={searchInput}
               onChange={(e) => handleSearchChange(e.currentTarget.value)}
-              placeholder="Search email, sub, app_user_id, external_id..."
+              placeholder="Search by email or ID"
               aria-label="Search users"
             />
 
             <input
               type="text"
-              className="w-30 rounded-lg border border-brand-border bg-brand-surface-card px-2.5 py-2 text-xs text-brand-text-primary outline-none"
+              className={`${controlField} w-30`}
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.currentTarget.value);
@@ -328,9 +326,9 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 px-2.5 py-1.5 text-xs ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 py-2 text-xs transition-colors hover:text-brand-lime ${
                   viewMode === 'table'
-                    ? 'bg-brand-border text-white'
+                    ? 'bg-brand-lime-soft text-brand-lime'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
               >
@@ -352,9 +350,9 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
               <button
                 type="button"
                 onClick={() => setViewMode('cards')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 px-2.5 py-1.5 text-xs ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 py-2 text-xs transition-colors hover:text-brand-lime ${
                   viewMode === 'cards'
-                    ? 'bg-brand-border text-white'
+                    ? 'bg-brand-lime-soft text-brand-lime'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
               >
@@ -378,15 +376,17 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
           </div>
         </div>
 
-        {loading && users.length === 0 ? (
+        {loadError ? (
+          <PanelError message={loadError} onRetry={refresh} />
+        ) : loading ? (
           <PanelLoading label="Loading directory" />
         ) : users.length === 0 ? (
           <div className="rounded-xl border border-brand-border bg-brand-surface-card p-10 text-center text-sm text-brand-text-secondary">
             No users matched the current environment filters.
           </div>
         ) : viewMode === 'table' ? (
-          <div className="overflow-x-auto rounded-xl border border-brand-border bg-brand-surface-card">
-            <table className="w-full border-collapse text-left">
+          <div className="@container overflow-x-auto rounded-xl border border-brand-border bg-brand-surface-card">
+            <table className={controlTable}>
               <thead>
                 <tr>
                   <th className="border-b border-brand-border px-4 py-3 text-xs font-medium text-brand-text-secondary">
@@ -414,16 +414,16 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                 {users.map((u) => (
                   <tr
                     key={u.app_user_id}
-                    className="cursor-pointer transition-colors hover:bg-[#1e1e1e]"
+                    className="cursor-pointer transition-colors hover:bg-brand-surface-raised"
                     onClick={() => void openUserDetail(u.app_user_id)}
                   >
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-neutral-300">
+                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-brand-text-secondary">
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-border text-xs font-semibold text-white">
+                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-border text-xs font-semibold text-brand-text-primary">
                           {getInitials(u.display_name, u.email)}
                         </span>
                         <div className="flex min-w-0 flex-col">
-                          <strong className="text-sm font-medium text-white">
+                          <strong className="text-sm font-medium text-brand-text-primary">
                             {u.display_name || 'Unnamed User'}
                           </strong>
                           <span className="truncate text-xs text-brand-text-secondary">
@@ -432,7 +432,10 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                         </div>
                       </div>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-neutral-300">
+                    <td
+                      data-label="Roles"
+                      className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-brand-text-secondary"
+                    >
                       <div className="flex flex-wrap gap-1">
                         {u.roles.length === 0 ? (
                           <span className="text-xs text-brand-text-secondary">None</span>
@@ -445,7 +448,10 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                         )}
                       </div>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-neutral-300">
+                    <td
+                      data-label="Status"
+                      className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-brand-text-secondary"
+                    >
                       <span className="inline-flex items-center gap-1.5 text-xs capitalize">
                         <span
                           className={`size-1.5 rounded-full ${
@@ -459,21 +465,30 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                         {u.status}
                       </span>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-neutral-300">
+                    <td
+                      data-label="Sessions"
+                      className="border-b border-brand-border px-4 py-3.5 align-middle text-sm text-brand-text-secondary"
+                    >
                       <div className="flex items-center gap-2 text-xs text-brand-text-secondary">
                         <div className="h-1 w-13 overflow-hidden rounded-full bg-brand-border">
                           <div
-                            className="h-full bg-white"
+                            className="h-full bg-action"
                             style={{ width: `${Math.min(100, u.active_sessions_count * 20)}%` }}
                           />
                         </div>
                         <span>{u.active_sessions_count} active</span>
                       </div>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle font-mono text-xs text-neutral-300">
+                    <td
+                      data-label="Version"
+                      className="border-b border-brand-border px-4 py-3.5 align-middle font-mono text-xs text-brand-text-secondary"
+                    >
                       v{u.version}
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3.5 align-middle text-xs text-brand-text-secondary">
+                    <td
+                      data-label="Last Active"
+                      className="border-b border-brand-border px-4 py-3.5 align-middle text-xs text-brand-text-secondary"
+                    >
                       {formatRelativeTimestamp(u.last_active_at ?? u.updated_at)}
                     </td>
                     <td className="border-b border-brand-border px-4 py-3.5 text-right align-middle">
@@ -499,11 +514,11 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
               <div key={u.app_user_id} className="flex flex-col gap-3.5 task-surface p-4.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-border text-xs font-semibold text-white">
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-border text-xs font-semibold text-brand-text-primary">
                       {getInitials(u.display_name, u.email)}
                     </span>
                     <div className="flex min-w-0 flex-col">
-                      <strong className="text-sm font-medium text-white">
+                      <strong className="text-sm font-medium text-brand-text-primary">
                         {u.display_name || 'Unnamed User'}
                       </strong>
                       <span className="truncate text-xs text-brand-text-secondary">{u.email}</span>
@@ -538,21 +553,21 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
           </div>
         )}
 
-        <div className="flex items-center justify-between">
+        <div hidden={!!loadError} className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-brand-text-secondary">
             Showing {total === 0 ? 0 : offset + 1}–{Math.min(offset + limit, total)} of {total}
           </span>
           <div className="flex gap-2">
             <Button
               size="sm"
-              disabled={offset === 0}
+              disabled={loading || offset === 0}
               onClick={() => setOffset((prev) => Math.max(0, prev - limit))}
             >
               Previous
             </Button>
             <Button
               size="sm"
-              disabled={offset + limit >= total}
+              disabled={loading || offset + limit >= total}
               onClick={() => setOffset((prev) => prev + limit)}
             >
               Next
@@ -562,11 +577,11 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
       </section>
 
       {drawerOpen ? (
-        <Inspector title="User detail inspector" onClose={() => setDrawerOpen(false)}>
+        <Inspector title="User detail inspector" onClose={closeDetail}>
           <aside className="flex h-full w-full min-w-0 flex-col border-l border-brand-border bg-brand-surface-card">
-            <div className="flex items-center justify-between border-b border-brand-border px-6 py-5">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-border p-4 wrap-anywhere sm:px-6 sm:py-5">
               <div>
-                <h2 className="m-0 text-lg text-white">
+                <h2 className="m-0 text-lg text-brand-text-primary">
                   {selectedUser?.display_name || selectedUser?.email || 'User Detail'}
                 </h2>
                 {selectedUser ? (
@@ -578,7 +593,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
               <button
                 type="button"
                 className="inline-flex min-h-8 shrink-0 action-button items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold"
-                onClick={() => setDrawerOpen(false)}
+                onClick={closeDetail}
                 aria-label="Close user drawer"
               >
                 Close
@@ -608,18 +623,21 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                     <span className="text-[11px] text-brand-text-secondary uppercase">
                       Verified
                     </span>
-                    <strong className="text-xs text-white">
+                    <strong className="text-xs text-brand-text-primary">
                       {selectedUser.email_verified ? 'Yes' : 'No'}
                     </strong>
                   </div>
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-[11px] text-brand-text-secondary uppercase">Status</span>
-                    <strong className="text-xs text-white">{selectedUser.status}</strong>
+                    <strong className="text-xs text-brand-text-primary">
+                      {selectedUser.status}
+                    </strong>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button
+                    variant={selectedUser.status === 'suspended' ? 'success' : 'primary'}
                     size="sm"
                     disabled={!canMutate || busyAction}
                     onClick={() => void toggleSuspend()}
@@ -691,7 +709,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                     <span className="text-xs text-brand-text-secondary">external_id</span>
                     <input
                       type="text"
-                      className={INPUT_CLASS}
+                      className={`${controlField} font-mono`}
                       value={editExternalId}
                       onChange={(e) => setEditExternalId(e.currentTarget.value)}
                       disabled={!canMutate}
@@ -705,7 +723,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                       </span>
                       <textarea
                         rows={5}
-                        className={INPUT_CLASS}
+                        className={`${controlField} font-mono`}
                         value={editPublicMeta}
                         onChange={(e) => setEditPublicMeta(e.currentTarget.value)}
                         disabled={!canMutate}
@@ -717,7 +735,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                       </span>
                       <textarea
                         rows={5}
-                        className={INPUT_CLASS}
+                        className={`${controlField} font-mono`}
                         value={editPrivateMeta}
                         onChange={(e) => setEditPrivateMeta(e.currentTarget.value)}
                         disabled={!canMutate}
@@ -725,6 +743,7 @@ export function UsersDirectoryPanel({ appId, envKind, canMutate }: UsersDirector
                     </label>
                   </div>
                   <Button
+                    variant="success"
                     size="sm"
                     disabled={!canMutate || busyAction}
                     onClick={() => void saveMetadata()}
