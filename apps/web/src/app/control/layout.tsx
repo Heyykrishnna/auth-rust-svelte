@@ -20,7 +20,15 @@ export default function ControlLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isLoginRoute = pathname.startsWith('/control/login');
 
-  return isLoginRoute ? children : <WorkspaceSession>{children}</WorkspaceSession>;
+  if (isLoginRoute) return children;
+  return (
+    <div
+      data-control-theme=""
+      className="min-h-dvh bg-brand-surface font-sans text-brand-text-primary scheme-light"
+    >
+      <WorkspaceSession>{children}</WorkspaceSession>
+    </div>
+  );
 }
 
 function WorkspaceSession({ children }: { children: ReactNode }) {
