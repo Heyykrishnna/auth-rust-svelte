@@ -1,8 +1,9 @@
 'use client';
 
-import { PanelLoading } from './PanelLoading';
+import { controlField, controlTable } from '../controlStyles';
+import { PanelError, PanelLoading } from './PanelLoading';
 
-import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type { EnvironmentKind, WebhookDeliveryDto, WebhookEndpointViewDto } from '$lib/api/types';
 import { Badge } from '$lib/components/Badge';
@@ -38,9 +39,6 @@ const ALL_EVENTS = [
 
 const DELIVERY_FILTERS = ['all', 'succeeded', 'retrying', 'failed', 'dead_letter'] as const;
 
-const INPUT_CLASS =
-  'rounded-md border border-brand-border bg-brand-surface px-3 py-2 text-sm text-brand-text-primary outline-none';
-
 export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps) {
   const [endpoints, setEndpoints] = useState<WebhookEndpointViewDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,94 +61,76 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
   const [replayTo, setReplayTo] = useState('');
   const [replaying, setReplaying] = useState(false);
 
-  const filteredDeliveries =
-    deliveryFilter === 'all' ? deliveries : deliveries.filter((d) => d.status === deliveryFilter);
-
-  const loadDeliveries = useCallback(
-    async (endpointId: string) => {
-      setDeliveriesLoading(true);
-      try {
-        const list = await controlApi.listWebhookDeliveries(appId, envKind, endpointId, 50);
-        setDeliveries(list);
-      } catch (err) {
-        addToast(err instanceof Error ? err.message : 'Failed to load deliveries', 'error');
-      } finally {
-        setDeliveriesLoading(false);
-      }
-    },
-    [appId, envKind]
+  const filteredDeliveries = deliveries.filter(
+    (d) =>
+      d.webhook_endpoint_id === selectedEndpointId &&
+      (deliveryFilter === 'all' || d.status === deliveryFilter)
   );
 
-  const loadEndpoints = useCallback(
-    async (preferredEndpointId?: string | null) => {
-      setLoading(true);
-      try {
-        const list = await controlApi.listWebhooks(appId, envKind);
-        setEndpoints(list);
-        const nextSelected =
-          preferredEndpointId && list.some((e) => e.id === preferredEndpointId)
-            ? preferredEndpointId
-            : (list[0]?.id ?? null);
-        setSelectedEndpointId(nextSelected);
-        if (nextSelected) {
-          await loadDeliveries(nextSelected);
-        } else {
-          setDeliveries([]);
-        }
-      } catch (err) {
-        addToast(err instanceof Error ? err.message : 'Failed to load webhooks', 'error');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [appId, envKind, loadDeliveries]
-  );
+  const [endpointError, setEndpointError] = useState('');
+  const [deliveryError, setDeliveryError] = useState('');
+  const [endpointRevision, setEndpointRevision] = useState(0);
+  const [deliveryRevision, setDeliveryRevision] = useState(0);
+  const refreshEndpoints = () => setEndpointRevision((value) => value + 1);
+  const refreshDeliveries = () => setDeliveryRevision((value) => value + 1);
 
   useEffect(() => {
     let active = true;
-
-    async function run() {
+    async function load() {
       setLoading(true);
+      setEndpointError('');
       try {
         const list = await controlApi.listWebhooks(appId, envKind);
         if (!active) return;
         setEndpoints(list);
-        const nextSelected = list[0]?.id ?? null;
-        setSelectedEndpointId(nextSelected);
-        if (nextSelected) {
-          setDeliveriesLoading(true);
-          try {
-            const delivList = await controlApi.listWebhookDeliveries(
-              appId,
-              envKind,
-              nextSelected,
-              50
-            );
-            if (active) setDeliveries(delivList);
-          } catch (err) {
-            if (active) {
-              addToast(err instanceof Error ? err.message : 'Failed to load deliveries', 'error');
-            }
-          } finally {
-            if (active) setDeliveriesLoading(false);
-          }
-        } else {
-          setDeliveries([]);
-        }
-      } catch (err) {
-        if (active) {
-          addToast(err instanceof Error ? err.message : 'Failed to load webhooks', 'error');
-        }
+        setSelectedEndpointId((id) =>
+          list.some((ep) => ep.id === id) ? id : (list[0]?.id ?? null)
+        );
+      } catch (error) {
+        if (active)
+          setEndpointError(error instanceof Error ? error.message : 'Failed to load webhooks');
       } finally {
         if (active) setLoading(false);
       }
     }
-
-    void run();
+    void load();
     return () => {
       active = false;
     };
-  }, [appId, envKind]);
+  }, [appId, envKind, endpointRevision]);
+
+  useEffect(() => {
+    if (!selectedEndpointId) return;
+    let active = true;
+    async function load(id: string) {
+      setDeliveriesLoading(true);
+      setDeliveryError('');
+      try {
+        const list = await controlApi.listWebhookDeliveries(appId, envKind, id, 50);
+        if (active) setDeliveries(list);
+      } catch (error) {
+        if (active)
+          setDeliveryError(error instanceof Error ? error.message : 'Failed to load deliveries');
+      } finally {
+        if (active) setDeliveriesLoading(false);
+      }
+    }
+    void load(selectedEndpointId);
+    return () => {
+      active = false;
+    };
+  }, [appId, envKind, selectedEndpointId, deliveryRevision]);
+
+  function selectEndpoint(id: string) {
+    if (id === selectedEndpointId) {
+      refreshDeliveries();
+      return;
+    }
+    setExpandedDeliveryId(null);
+    setDeliveries([]);
+    setDeliveriesLoading(true);
+    setSelectedEndpointId(id);
+  }
 
   function toggleSubscribedEvent(evt: string) {
     setSelectedEvents((prev) =>
@@ -175,7 +155,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         secretKey: created.signing_secret
       });
       addToast('Webhook endpoint registered', 'success');
-      await loadEndpoints();
+      refreshEndpoints();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to register webhook', 'error');
     } finally {
@@ -189,7 +169,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
     try {
       await controlApi.updateWebhook(appId, envKind, ep.id, { status: nextStatus });
       addToast(`Endpoint ${nextStatus}`, 'info');
-      await loadEndpoints();
+      refreshEndpoints();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to update endpoint', 'error');
     }
@@ -204,7 +184,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         secretKey: rotated.signing_secret
       });
       addToast('Signing secret rotated with 24h dual-secret window', 'success');
-      await loadEndpoints();
+      refreshEndpoints();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to rotate secret', 'error');
     }
@@ -213,9 +193,10 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
   async function handleTestPing(ep: WebhookEndpointViewDto) {
     if (!canMutate) return;
     try {
+      if (selectedEndpointId !== ep.id) selectEndpoint(ep.id);
       await controlApi.sendTestWebhook(appId, envKind, ep.id);
       addToast('Queued webhook.test delivery', 'success');
-      await loadDeliveries(ep.id);
+      refreshDeliveries();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to queue test event', 'error');
     }
@@ -226,7 +207,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
     try {
       await controlApi.deleteWebhook(appId, envKind, ep.id);
       addToast('Webhook endpoint deleted', 'info');
-      await loadEndpoints();
+      refreshEndpoints();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to delete endpoint', 'error');
     }
@@ -237,7 +218,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
     try {
       await controlApi.replayWebhookDelivery(appId, envKind, selectedEndpointId, delivery.id);
       addToast('Delivery queued for replay', 'success');
-      await loadDeliveries(selectedEndpointId);
+      refreshDeliveries();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Replay failed', 'error');
     }
@@ -253,7 +234,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         to: new Date(replayTo).toISOString()
       });
       addToast(`Replayed ${res.replayed_count} event(s)`, 'success');
-      await loadDeliveries(selectedEndpointId);
+      refreshDeliveries();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Range replay failed', 'error');
     } finally {
@@ -277,11 +258,11 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         </h2>
         <form className="flex flex-col gap-3.5" onSubmit={(e) => void handleCreateEndpoint(e)}>
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[1.4fr_1fr]">
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs text-brand-text-secondary">Endpoint URL</span>
               <input
                 type="url"
-                className={INPUT_CLASS}
+                className={controlField}
                 value={newUrl}
                 onChange={(e) => setNewUrl(e.currentTarget.value)}
                 placeholder="https://app.example.com/api/webhooks/auth"
@@ -289,11 +270,11 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                 disabled={!canMutate}
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs text-brand-text-secondary">Description</span>
               <input
                 type="text"
-                className={INPUT_CLASS}
+                className={controlField}
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.currentTarget.value)}
                 placeholder="Production DB sync consumer"
@@ -326,7 +307,9 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         <h2 className="m-0 text-base font-semibold text-brand-text-primary">
           Configured Endpoints ({endpoints.length})
         </h2>
-        {loading && endpoints.length === 0 ? (
+        {endpointError ? (
+          <PanelError message={endpointError} onRetry={refreshEndpoints} />
+        ) : loading && endpoints.length === 0 ? (
           <PanelLoading label="Loading webhook endpoints" />
         ) : endpoints.length === 0 ? (
           <p className="m-0 text-xs text-brand-text-secondary">
@@ -338,19 +321,17 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
               <div
                 key={ep.id}
                 className={`flex flex-col gap-3 task-surface p-4 ${
-                  selectedEndpointId === ep.id ? 'border-white' : ''
+                  selectedEndpointId === ep.id ? 'border-action' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <button
                     type="button"
-                    className="flex cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left"
-                    onClick={() => {
-                      setSelectedEndpointId(ep.id);
-                      void loadDeliveries(ep.id);
-                    }}
+                    className="flex min-w-0 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left wrap-anywhere"
+                    aria-pressed={selectedEndpointId === ep.id}
+                    onClick={() => selectEndpoint(ep.id)}
                   >
-                    <code className="text-sm text-white">{ep.url}</code>
+                    <code className="text-sm text-brand-text-primary">{ep.url}</code>
                     <span className="text-xs text-brand-text-secondary">
                       {ep.description || 'No description'}
                     </span>
@@ -423,7 +404,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
         )}
       </div>
 
-      {selectedEndpointId ? (
+      {selectedEndpointId && !endpointError ? (
         <div className="flex flex-col gap-4 task-surface p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -435,15 +416,16 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
               </p>
             </div>
 
-            <div className="inline-flex gap-1 rounded-md border border-brand-border bg-brand-surface p-0.5">
+            <div className="inline-flex max-w-full flex-wrap rounded-xl border border-brand-border bg-brand-surface p-1">
               {DELIVERY_FILTERS.map((st) => (
                 <button
                   key={st}
                   type="button"
+                  aria-pressed={deliveryFilter === st}
                   onClick={() => setDeliveryFilter(st)}
-                  className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs capitalize ${
+                  className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs capitalize transition-colors duration-150 hover:text-brand-lime ${
                     deliveryFilter === st
-                      ? 'bg-brand-border text-white'
+                      ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                       : 'bg-transparent text-brand-text-secondary'
                   }`}
                 >
@@ -457,42 +439,44 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
             className="flex flex-wrap items-end gap-3 rounded-lg border border-brand-border bg-brand-surface p-3.5"
             onSubmit={(e) => void handleReplayRange(e)}
           >
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs text-brand-text-secondary">Bulk Replay From</span>
               <input
                 type="datetime-local"
-                className={INPUT_CLASS}
+                className={controlField}
                 value={replayFrom}
                 onChange={(e) => setReplayFrom(e.currentTarget.value)}
                 disabled={!canMutate}
                 required
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs text-brand-text-secondary">Bulk Replay To</span>
               <input
                 type="datetime-local"
-                className={INPUT_CLASS}
+                className={controlField}
                 value={replayTo}
                 onChange={(e) => setReplayTo(e.currentTarget.value)}
                 disabled={!canMutate}
                 required
               />
             </label>
-            <Button type="submit" size="sm" loading={replaying} disabled={!canMutate || replaying}>
+            <Button type="submit" loading={replaying} disabled={!canMutate || replaying}>
               Replay Time Window
             </Button>
           </form>
 
-          {deliveriesLoading ? (
+          {deliveryError ? (
+            <PanelError message={deliveryError} onRetry={refreshDeliveries} />
+          ) : deliveriesLoading ? (
             <PanelLoading label="Loading deliveries" />
           ) : filteredDeliveries.length === 0 ? (
             <p className="m-0 text-xs text-brand-text-secondary">
               No deliveries match the current filter.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-brand-border">
-              <table className="w-full border-collapse text-left">
+            <div className="@container overflow-x-auto rounded-lg border border-brand-border">
+              <table className={controlTable}>
                 <thead>
                   <tr>
                     <th className="border-b border-brand-border bg-brand-surface px-3.5 py-2.5 text-xs text-brand-text-secondary">
@@ -535,19 +519,34 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                             {d.status}
                           </Badge>
                         </td>
-                        <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                        <td
+                          data-label="HTTP"
+                          className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                        >
                           {d.response_status ?? '—'}
                         </td>
-                        <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                        <td
+                          data-label="Attempt"
+                          className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                        >
                           #{d.attempt_number}
                         </td>
-                        <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                        <td
+                          data-label="Latency"
+                          className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                        >
                           {d.latency_ms !== null ? `${d.latency_ms}ms` : '—'}
                         </td>
-                        <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                        <td
+                          data-label="Event ID"
+                          className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                        >
                           {d.outbox_event_id.slice(0, 8)}...
                         </td>
-                        <td className="border-b border-brand-border px-3.5 py-3 text-xs text-brand-text-secondary">
+                        <td
+                          data-label="Time"
+                          className="border-b border-brand-border px-3.5 py-3 text-xs text-brand-text-secondary"
+                        >
                           {formatRelativeTimestamp(d.created_at)}
                         </td>
                         <td className="border-b border-brand-border px-3.5 py-3">
@@ -583,7 +582,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                                 <span className="mb-1.5 block text-[11px] text-brand-text-secondary uppercase">
                                   Request Headers
                                 </span>
-                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-neutral-300">
+                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-brand-text-secondary">
                                   {JSON.stringify(d.request_headers ?? {}, null, 2)}
                                 </pre>
                               </div>
@@ -591,7 +590,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                                 <span className="mb-1.5 block text-[11px] text-brand-text-secondary uppercase">
                                   Response Body Excerpt
                                 </span>
-                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-neutral-300">
+                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-brand-text-secondary">
                                   {d.response_body_excerpt || '(empty response)'}
                                 </pre>
                               </div>
