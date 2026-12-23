@@ -7,6 +7,7 @@ import { Button } from '$lib/components/Button';
 import { Dropdown } from '$lib/components/Dropdown';
 import { workspaceHref } from '$lib/control/navigation';
 import { canMutateEnvironment } from '$lib/control/permissions';
+import { WorkspaceSummaryCards } from './WorkspaceSummaryCards';
 import { SectionHeader } from './SectionHeader';
 import { WorkspaceSearch } from './WorkspaceSearch';
 
@@ -73,15 +74,20 @@ export function WorkspaceApplications({
 
   return (
     <>
-      <SectionHeader
-        title="Applications"
-        description="Open an application to manage its authentication and environments."
-      >
+      <SectionHeader title="Applications" description="Manage app access and environments.">
         {canCreate ? (
           <Button onClick={onCreate}>
-            <span className="text-lg leading-none" aria-hidden="true">
-              +
-            </span>{' '}
+            <svg
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            >
+              <path d="M3 8h10M8 3v10" />
+            </svg>
             Create application
           </Button>
         ) : null}
@@ -108,126 +114,141 @@ export function WorkspaceApplications({
       ) : null}
 
       {loading && apps.length === 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3" role="status">
+        <div className="grid gap-5 motion-safe:animate-pulse" role="status">
           <span className="sr-only">Loading applications…</span>
-          <div
-            aria-hidden="true"
-            className="col-span-full mb-2 flex flex-col justify-between gap-3 sm:flex-row"
-          >
-            <div className="h-10 w-full rounded-lg bg-brand-surface-raised sm:max-w-sm" />
-            <div className="h-9 rounded-lg bg-brand-surface-raised sm:w-44" />
+          <div aria-hidden="true" className="grid gap-4 md:grid-cols-[0.85fr_1.15fr]">
+            <div className="h-48 rounded-2xl bg-brand-surface-alt" />
+            <div className="h-48 rounded-2xl bg-brand-surface-card" />
           </div>
-          {[1, 2, 3].map((placeholder) => (
-            <div
-              key={placeholder}
-              className="h-48 task-surface motion-safe:animate-pulse"
-              aria-hidden="true"
-            />
-          ))}
+          <div aria-hidden="true" className="h-80 rounded-2xl bg-brand-surface-card" />
         </div>
-      ) : apps.length > 0 ? (
+      ) : apps.length > 0 || !error ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="w-full min-w-0 sm:max-w-sm sm:flex-1">
-              <WorkspaceSearch label="Search applications" value={search} onChange={setSearch} />
+          <WorkspaceSummaryCards apps={apps} />
+          <section
+            aria-label="Application directory"
+            className="min-w-0 rounded-2xl border border-brand-border bg-brand-surface-card"
+          >
+            <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6 sm:py-5">
+              <h2 className="mr-auto text-lg font-semibold">Application directory</h2>
+              {apps.length > 0 && (
+                <>
+                  <div className="w-full min-w-0 sm:max-w-60 sm:flex-1 sm:basis-40">
+                    <WorkspaceSearch
+                      label="Search applications"
+                      value={search}
+                      onChange={setSearch}
+                    />
+                  </div>
+                  <Dropdown
+                    label="Sort applications"
+                    value={sort}
+                    onChange={setSort}
+                    options={SORT_OPTIONS}
+                    className="w-full sm:w-44"
+                  />
+                </>
+              )}
             </div>
-            <Dropdown
-              label="Sort applications"
-              value={sort}
-              onChange={setSort}
-              options={SORT_OPTIONS}
-              className="w-full sm:w-44"
-            />
-          </div>
-
-          {visibleApps.length > 0 ? (
-            <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2 2xl:grid-cols-3">
-              {visibleApps.map(({ application, environments }) => (
-                <li key={application.id} className="min-w-0">
-                  <Link
-                    href={workspaceHref(workspace.id, 'applications', application.id)}
-                    className="group flex h-full min-w-0 flex-col task-surface p-5 text-brand-text-primary no-underline transition-colors hover:border-brand-border-strong hover:bg-brand-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-brand-success-border bg-brand-success-soft text-brand-lime">
-                        <AppIcon />
-                      </span>
-                      <svg
-                        className="size-4 shrink-0 text-brand-text-muted transition-colors group-hover:text-brand-lime"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M6 18 18 6M7 6h11v11"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
-                    <h2
-                      className="mt-4 truncate font-heading text-lg font-bold"
-                      title={application.name}
+            {visibleApps.length > 0 ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="hidden grid-cols-[minmax(0,1.5fr)_1fr_1fr_7rem_1rem] items-center gap-4 border-y border-brand-border bg-brand-surface-raised px-6 py-3 text-xs font-medium text-brand-text-secondary md:grid"
+                >
+                  <span>Application</span>
+                  <span>Status</span>
+                  <span>Environments</span>
+                  <span>Updated</span>
+                </div>
+                <ul className="m-0 min-w-0 list-none divide-brand-border p-0 md:divide-y">
+                  {visibleApps.map(({ application, environments }) => (
+                    <li
+                      key={application.id}
+                      className="min-w-0 last:overflow-hidden last:rounded-b-2xl"
                     >
-                      {application.name}
-                    </h2>
-                    <p className="mt-0.5 truncate font-mono text-xs text-brand-text-secondary">
-                      {application.slug}
-                    </p>
-                    <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-brand-border pt-3 text-xs text-brand-text-secondary">
-                      {environments.length > 0 ? (
-                        environments.map((environment) => (
-                          <span key={environment.id} className="capitalize">
-                            {environment.kind}
+                      <Link
+                        href={workspaceHref(workspace.id, 'applications', application.id)}
+                        className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-brand-border px-4 py-4 text-sm text-brand-text-primary transition-colors hover:bg-brand-surface-raised focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr_7rem_1rem] md:gap-4 md:border-0 md:px-6"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-lime-soft text-brand-lime">
+                            <AppIcon />
                           </span>
-                        ))
-                      ) : (
-                        <span>No environments</span>
-                      )}
-                      {application.status !== 'active' ? (
-                        <span className="text-brand-warning-text capitalize">
+                          <div className="min-w-0">
+                            <h3
+                              className="truncate font-sans text-sm font-semibold tracking-normal group-hover:text-brand-lime"
+                              title={application.name}
+                            >
+                              {application.name}
+                            </h3>
+                            <p className="mt-1 truncate font-mono text-xs">{application.slug}</p>
+                          </div>
+                        </div>
+                        <span className="flex items-center gap-2 text-xs capitalize sm:text-sm">
+                          <span
+                            className={`size-2 rounded-full ${application.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                          />
                           {application.status}
                         </span>
-                      ) : null}
-                      <time className="ml-auto" dateTime={application.updated_at}>
-                        {DATE_FORMAT.format(new Date(application.updated_at))}
-                      </time>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div
-              className="grid justify-items-center gap-3 rounded-xl border border-dashed border-brand-border-hover p-9 text-center"
-              role="status"
-            >
-              <p className="text-sm text-brand-text-secondary">
-                No applications match your search.
-              </p>
-              <Button size="sm" onClick={() => setSearch('')}>
-                Clear search
-              </Button>
-            </div>
-          )}
+                        <span className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-brand-text-secondary capitalize">
+                          {environments.length
+                            ? environments.map((env) => <span key={env.id}>{env.kind}</span>)
+                            : 'No environments'}
+                        </span>
+                        <time
+                          className="text-right text-xs text-brand-text-secondary md:text-left"
+                          dateTime={application.updated_at}
+                        >
+                          {DATE_FORMAT.format(new Date(application.updated_at))}
+                        </time>
+                        <svg
+                          aria-hidden="true"
+                          className="hidden size-4 text-brand-text-muted group-hover:text-brand-lime motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 md:block"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        >
+                          <path d="m6 3 5 5-5 5" />
+                        </svg>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : apps.length ? (
+              <div
+                className="grid justify-items-center gap-3 border-t border-brand-border p-9 text-center"
+                role="status"
+              >
+                <p className="text-sm text-brand-text-secondary">
+                  No applications match your search.
+                </p>
+                <Button size="sm" onClick={() => setSearch('')}>
+                  Clear search
+                </Button>
+              </div>
+            ) : (
+              <div className="grid justify-items-center gap-3 border-t border-brand-border px-5 py-12 text-center">
+                <span className="grid size-11 place-items-center rounded-lg bg-brand-lime-soft text-brand-lime">
+                  <AppIcon />
+                </span>
+                <h2 className="font-heading text-xl font-bold text-brand-text-primary">
+                  No applications yet
+                </h2>
+                <p className="max-w-sm text-sm leading-relaxed text-brand-text-secondary">
+                  {canCreate
+                    ? 'Create an application to get separate development and production environments.'
+                    : 'Applications will appear here when a workspace developer creates one.'}
+                </p>
+                {canCreate ? (
+                  <Button onClick={onCreate}>Create your first application</Button>
+                ) : null}
+              </div>
+            )}
+          </section>
         </>
-      ) : !error ? (
-        <div className="grid justify-items-center gap-3 rounded-xl border border-dashed border-brand-border-hover bg-brand-surface-card px-5 py-16 text-center">
-          <span className="grid size-11 place-items-center rounded-lg border border-brand-success-border bg-brand-success-soft text-brand-lime">
-            <AppIcon />
-          </span>
-          <h2 className="font-heading text-xl font-bold text-brand-text-primary">
-            No applications yet
-          </h2>
-          <p className="max-w-sm text-sm leading-relaxed text-brand-text-secondary">
-            {canCreate
-              ? 'Create an application to get separate development and production environments.'
-              : 'Applications will appear here when a workspace developer creates one.'}
-          </p>
-          {canCreate ? <Button onClick={onCreate}>Create your first application</Button> : null}
-        </div>
       ) : null}
     </>
   );
