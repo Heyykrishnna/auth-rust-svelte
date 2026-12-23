@@ -1,9 +1,10 @@
 'use client';
 
+import { controlField, controlTable } from '../controlStyles';
 import { Inspector } from './Inspector';
-import { PanelLoading } from './PanelLoading';
+import { PanelError, PanelLoading } from './PanelLoading';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SectionHeader } from './SectionHeader';
 import { Dropdown } from '$lib/components/Dropdown';
 import { Badge } from '$lib/components/Badge';
@@ -45,6 +46,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
   const [busyAction, setBusyAction] = useState(false);
 
   const [selectedOrg, setSelectedOrg] = useState<OrganizationDto | null>(null);
+  const detailRequest = useRef(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [members, setMembers] = useState<OrganizationMemberDto[]>([]);
@@ -67,33 +69,16 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadOrganizations = useCallback(
-    async (query: string) => {
-      setLoading(true);
-      try {
-        const [page, roles] = await Promise.all([
-          controlApi.listOrganizations(appId, envKind, {
-            q: query || undefined,
-            limit: 50
-          }),
-          controlApi.listEnvironmentRoles(appId, envKind)
-        ]);
-        setOrganizations(page.data);
-        setOrgRoles(roles.filter((r) => r.scope === 'organization'));
-      } catch (err) {
-        addToast(err instanceof Error ? err.message : 'Failed to load organizations', 'error');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [appId, envKind]
-  );
+  const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
 
   useEffect(() => {
     let active = true;
 
     async function run() {
       setLoading(true);
+      setLoadError('');
       try {
         const [page, roles] = await Promise.all([
           controlApi.listOrganizations(appId, envKind, {
@@ -107,7 +92,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
         setOrgRoles(roles.filter((r) => r.scope === 'organization'));
       } catch (err) {
         if (active) {
-          addToast(err instanceof Error ? err.message : 'Failed to load organizations', 'error');
+          setLoadError(err instanceof Error ? err.message : 'Failed to load organizations');
         }
       } finally {
         if (active) setLoading(false);
@@ -118,7 +103,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
     return () => {
       active = false;
     };
-  }, [appId, envKind, debouncedQuery]);
+  }, [revision, appId, envKind, debouncedQuery]);
 
   async function handleCreateOrg() {
     setCreateError('');
@@ -143,7 +128,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       setNewOrgSlug('');
       setNewOrgLogo('');
       addToast('Organization created', 'success');
-      await loadOrganizations(debouncedQuery);
+      refresh();
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create organization');
     } finally {
@@ -151,13 +136,22 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
     }
   }
 
+  function closeDetail() {
+    detailRequest.current += 1;
+    setDrawerOpen(false);
+  }
+
   async function openOrgDetail(org: OrganizationDto) {
+    setMembers([]);
+    setInvitations([]);
+    setInviteEmail('');
     setSelectedOrg(org);
     setEditName(org.name);
     setEditSlug(org.slug);
     setEditMetadata(JSON.stringify(org.metadata ?? {}, null, 2));
     setMetaError('');
     setLastIssuedToken(null);
+    const request = ++detailRequest.current;
     setDrawerOpen(true);
     setDetailLoading(true);
     try {
@@ -165,12 +159,15 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
         controlApi.listOrganizationMembers(appId, envKind, org.id),
         controlApi.listOrganizationInvitations(appId, envKind, org.id)
       ]);
+      if (request !== detailRequest.current) return;
       setMembers(memberList);
       setInvitations(invList);
     } catch (err) {
+      if (request !== detailRequest.current) return;
+      closeDetail();
       addToast(err instanceof Error ? err.message : 'Failed to load organization details', 'error');
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   }
 
@@ -193,7 +190,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       });
       setSelectedOrg(updated);
       addToast('Organization settings updated', 'success');
-      await loadOrganizations(debouncedQuery);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to update organization', 'error');
     } finally {
@@ -214,7 +211,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
         nextStatus === 'suspended' ? 'Organization suspended' : 'Organization restored',
         'success'
       );
-      await loadOrganizations(debouncedQuery);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Status update failed', 'error');
     } finally {
@@ -230,7 +227,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       setDrawerOpen(false);
       setSelectedOrg(null);
       addToast('Organization archived and deleted', 'info');
-      await loadOrganizations(debouncedQuery);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to delete organization', 'error');
     } finally {
@@ -267,7 +264,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       const nextMembers = await controlApi.listOrganizationMembers(appId, envKind, selectedOrg.id);
       setMembers(nextMembers);
       addToast('Member removed from organization', 'info');
-      await loadOrganizations(debouncedQuery);
+      refresh();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Cannot remove member', 'error');
     } finally {
@@ -348,28 +345,30 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
-              className="inline-flex rounded-md border border-brand-border bg-brand-surface-card p-0.5"
+              className="inline-flex max-w-full flex-wrap rounded-xl border border-brand-border bg-brand-surface p-1"
               role="group"
               aria-label="Layout toggle"
             >
               <button
                 type="button"
-                className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
+                className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs transition-colors duration-150 hover:text-brand-lime ${
                   viewMode === 'table'
-                    ? 'bg-brand-surface-raised text-brand-text-primary'
+                    ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
+                aria-pressed={viewMode === 'table'}
                 onClick={() => setViewMode('table')}
               >
                 Table
               </button>
               <button
                 type="button"
-                className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
+                className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs transition-colors duration-150 hover:text-brand-lime ${
                   viewMode === 'cards'
-                    ? 'bg-brand-surface-raised text-brand-text-primary'
+                    ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
+                aria-pressed={viewMode === 'cards'}
                 onClick={() => setViewMode('cards')}
               >
                 Cards
@@ -392,29 +391,35 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
         <div className="flex flex-wrap items-center justify-between gap-3">
           <input
             type="search"
-            className="max-w-[380px] min-w-[220px] flex-1 rounded-md border border-brand-border bg-brand-surface-card px-3 py-2 text-sm text-brand-text-primary"
-            placeholder="Search organizations by name or slug..."
+            className={`${controlField} flex-1 basis-55 sm:max-w-95`}
+            placeholder="Search by name or slug"
             value={searchInput}
             onChange={(e) => setSearchInput(e.currentTarget.value)}
             aria-label="Search organizations"
           />
           <span className="rounded-md border border-brand-border bg-brand-surface-card px-2.5 py-1 text-xs text-brand-text-muted">
-            {organizations.length} active
+            {loading ? 'Loading…' : loadError ? 'Unavailable' : organizations.length + ' shown'}
           </span>
         </div>
 
-        {loading ? (
+        {loadError ? (
+          <PanelError message={loadError} onRetry={refresh} />
+        ) : loading ? (
           <PanelLoading label="Loading organizations" />
         ) : organizations.length === 0 ? (
           <div className="rounded-lg border border-brand-border bg-brand-surface-card px-6 py-9 text-center text-sm text-brand-text-secondary">
-            <strong className="mb-1.5 block text-brand-text-primary">No organizations yet</strong>
+            <strong className="mb-1.5 block text-brand-text-primary">
+              {debouncedQuery ? 'No matching organizations' : 'No organizations yet'}
+            </strong>
             <p className="m-0">
-              Create a workspace organization to enable B2B multi-tenancy and org-scoped JWT claims.
+              {debouncedQuery
+                ? 'Try a different name or slug.'
+                : 'Create an organization to manage members and roles.'}
             </p>
           </div>
         ) : viewMode === 'table' ? (
-          <div className="overflow-x-auto rounded-lg border border-brand-border bg-brand-surface-card">
-            <table className="w-full border-collapse text-sm">
+          <div className="@container overflow-x-auto rounded-lg border border-brand-border bg-brand-surface-card">
+            <table className={controlTable}>
               <thead>
                 <tr>
                   <th className="border-b border-brand-border px-4 py-3 text-left text-xs font-medium tracking-wider text-brand-text-muted uppercase">
@@ -444,10 +449,16 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                     <td className="border-b border-brand-border px-4 py-3 text-left">
                       <strong>{org.name}</strong>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3 text-left">
+                    <td
+                      data-label="Slug"
+                      className="border-b border-brand-border px-4 py-3 text-left"
+                    >
                       <code>{org.slug}</code>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3 text-left">
+                    <td
+                      data-label="Status"
+                      className="border-b border-brand-border px-4 py-3 text-left"
+                    >
                       <Badge
                         variant={org.status === 'active' ? 'success' : 'warning'}
                         size="sm"
@@ -456,13 +467,22 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                         {org.status}
                       </Badge>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3 text-left">
+                    <td
+                      data-label="Members"
+                      className="border-b border-brand-border px-4 py-3 text-left"
+                    >
                       {org.member_count}
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3 text-left">
+                    <td
+                      data-label="Version"
+                      className="border-b border-brand-border px-4 py-3 text-left"
+                    >
                       <code>v{org.version}</code>
                     </td>
-                    <td className="border-b border-brand-border px-4 py-3 text-left">
+                    <td
+                      data-label="Updated"
+                      className="border-b border-brand-border px-4 py-3 text-left"
+                    >
                       {formatRelativeTimestamp(org.updated_at)}
                     </td>
                     <td className="border-b border-brand-border px-4 py-3 text-right">
@@ -476,9 +496,12 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             </table>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4">
             {organizations.map((org) => (
-              <article key={org.id} className="flex flex-col gap-3.5 task-surface p-4">
+              <article
+                key={org.id}
+                className="flex min-w-0 flex-col gap-3.5 task-surface p-4 wrap-anywhere"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="mt-0 mb-0.5 text-sm font-semibold text-brand-text-primary">
@@ -524,7 +547,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             <input
               type="text"
               required
-              className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+              className={controlField}
               value={newOrgName}
               onChange={(e) => setNewOrgName(e.currentTarget.value)}
               placeholder="Acme Corporation"
@@ -535,7 +558,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             <input
               type="text"
               required
-              className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+              className={controlField}
               value={newOrgSlug}
               onChange={(e) => setNewOrgSlug(e.currentTarget.value)}
               placeholder="acme-corp"
@@ -545,7 +568,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             <span>Logo URL (optional)</span>
             <input
               type="url"
-              className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+              className={controlField}
               value={newOrgLogo}
               onChange={(e) => setNewOrgLogo(e.currentTarget.value)}
               placeholder="https://acme.example/logo.png"
@@ -555,9 +578,9 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
       </Modal>
 
       {drawerOpen && selectedOrg && (
-        <Inspector title="Organization inspector" onClose={() => setDrawerOpen(false)}>
+        <Inspector title="Organization inspector" onClose={closeDetail}>
           <aside className="flex h-full w-full min-w-0 flex-col overflow-hidden border-l border-brand-border bg-brand-surface-card">
-            <div className="flex items-center justify-between border-b border-brand-border px-5 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-border p-4 wrap-anywhere sm:px-5">
               <div>
                 <h2 className="m-0 text-base font-semibold text-brand-text-primary">
                   {selectedOrg.name}
@@ -569,7 +592,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
               <button
                 type="button"
                 className="inline-flex min-h-8 shrink-0 action-button items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold"
-                onClick={() => setDrawerOpen(false)}
+                onClick={closeDetail}
               >
                 Close
               </button>
@@ -578,6 +601,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
             <div className="flex flex-col gap-5 overflow-y-auto p-5">
               <div className="flex flex-wrap gap-2.5">
                 <Button
+                  variant={selectedOrg.status === 'suspended' ? 'success' : 'primary'}
                   size="sm"
                   disabled={!canMutate || busyAction}
                   onClick={() => void toggleOrgStatus()}
@@ -607,7 +631,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                     <span>Name</span>
                     <input
                       type="text"
-                      className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+                      className={controlField}
                       value={editName}
                       onChange={(e) => setEditName(e.currentTarget.value)}
                       disabled={!canMutate}
@@ -617,7 +641,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                     <span>Slug</span>
                     <input
                       type="text"
-                      className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+                      className={controlField}
                       value={editSlug}
                       onChange={(e) => setEditSlug(e.currentTarget.value)}
                       disabled={!canMutate}
@@ -628,13 +652,14 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                   <span>Metadata (JSON)</span>
                   <textarea
                     rows={4}
-                    className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+                    className={controlField}
                     value={editMetadata}
                     onChange={(e) => setEditMetadata(e.currentTarget.value)}
                     disabled={!canMutate}
                   />
                 </label>
                 <Button
+                  variant="success"
                   size="sm"
                   disabled={!canMutate || busyAction}
                   onClick={() => void saveOrgSettings()}
@@ -691,13 +716,13 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
               <div className="flex flex-col gap-3 rounded-lg border border-brand-border bg-brand-surface-card p-4">
                 <h3 className="m-0 text-sm font-semibold text-brand-text-primary">Invite Member</h3>
                 <form
-                  className="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_4.5rem_auto] [&>button]:h-9 [&>input]:h-9 [&>input]:min-w-0"
+                  className="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_4.5rem_auto] [&>button]:h-10 [&>input]:min-w-0"
                   onSubmit={(e) => void handleCreateInvitation(e)}
                 >
                   <input
                     type="email"
                     required
-                    className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+                    className={controlField}
                     placeholder="member@company.com"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.currentTarget.value)}
@@ -714,7 +739,7 @@ export function OrganizationsPanel({ appId, envKind, canMutate }: OrganizationsP
                     type="number"
                     min={1}
                     max={30}
-                    className="rounded-md border border-brand-border bg-brand-surface px-2.5 py-2 font-sans text-sm text-brand-text-primary"
+                    className={controlField}
                     value={inviteDays}
                     onChange={(e) => setInviteDays(Number(e.currentTarget.value) || 7)}
                     disabled={!canMutate || busyAction}
