@@ -134,7 +134,7 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-md border border-brand-border bg-brand-surface-card p-0.5"
+            className="inline-flex max-w-full flex-wrap rounded-xl border border-brand-border bg-brand-surface p-1"
             role="group"
             aria-label="Date range"
           >
@@ -152,9 +152,9 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                     setSelectedWindow(item.id);
                   }
                 }}
-                className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
+                className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs transition-colors duration-150 hover:text-brand-lime ${
                   selectedWindow === item.id
-                    ? 'bg-brand-surface-raised text-brand-text-primary'
+                    ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                     : 'bg-transparent text-brand-text-secondary'
                 }`}
               >
@@ -294,8 +294,22 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                   role="img"
                   aria-label="Authentication activity chart"
                 >
-                  <line x1="0" y1="160" x2="600" y2="160" stroke="#262626" strokeWidth="1" />
-                  <line x1="0" y1="80" x2="600" y2="80" stroke="#1e1e1e" strokeWidth="1" />
+                  <line
+                    x1="0"
+                    y1="160"
+                    x2="600"
+                    y2="160"
+                    stroke="var(--color-brand-border)"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="0"
+                    y1="80"
+                    x2="600"
+                    y2="80"
+                    stroke="var(--color-brand-border)"
+                    strokeWidth="1"
+                  />
                   {report.series.map((point, idx) => {
                     const slot = 600 / Math.max(1, report.series.length);
                     const barW = Math.max(4, slot - 4);
@@ -377,8 +391,22 @@ export function AnalyticsPanel({ appId, envKind, canMutate, onNavigate }: Analyt
                   role="img"
                   aria-label="API request volume chart"
                 >
-                  <line x1="0" y1="160" x2="600" y2="160" stroke="#262626" strokeWidth="1" />
-                  <line x1="0" y1="80" x2="600" y2="80" stroke="#1e1e1e" strokeWidth="1" />
+                  <line
+                    x1="0"
+                    y1="160"
+                    x2="600"
+                    y2="160"
+                    stroke="var(--color-brand-border)"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="0"
+                    y1="80"
+                    x2="600"
+                    y2="80"
+                    stroke="var(--color-brand-border)"
+                    strokeWidth="1"
+                  />
                   {report.series.map((point, idx) => {
                     const slot = 600 / Math.max(1, report.series.length);
                     const barW = Math.max(4, slot - 4);
