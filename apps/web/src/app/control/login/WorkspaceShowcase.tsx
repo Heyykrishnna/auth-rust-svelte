@@ -7,9 +7,10 @@ import { feedbackRowOne } from '$lib/feedback';
 
 export function WorkspaceShowcase() {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [manualPaused, setManualPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [enabled, setEnabled] = useState(false);
-  const playing = enabled && !paused;
+  const playing = enabled && !manualPaused && !hovered;
 
   useEffect(() => {
     const desktop = window.matchMedia(
@@ -34,12 +35,8 @@ export function WorkspaceShowcase() {
   return (
     <aside
       aria-label="Customer feedback"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       className="relative isolate hidden min-h-0 min-w-0 place-items-center overflow-visible bg-brand-surface lg:grid"
     >
       <CapabilityPattern tone="dark" className="inset-y-0 right-0 -left-10 -z-10" />
@@ -91,6 +88,23 @@ export function WorkspaceShowcase() {
               <span className="h-0.5 w-8 rounded-full bg-zinc-800 transition-colors duration-200 group-hover:bg-zinc-500 group-aria-pressed:bg-blue-500" />
             </button>
           ))}
+          <button
+            type="button"
+            aria-label={manualPaused ? 'Play feedback' : 'Pause feedback'}
+            aria-pressed={manualPaused}
+            onClick={() => setManualPaused((prev) => !prev)}
+            className="ml-1 flex size-8 cursor-pointer items-center justify-center rounded-sm text-zinc-500 transition-colors duration-200 hover:text-zinc-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+          >
+            {manualPaused ? (
+              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-current">
+                <path d="M3 2.25v7.5l6.5-3.75L3 2.25Z" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-current">
+                <path d="M3 2.25h2v7.5H3v-7.5Zm4 0h2v7.5H7v-7.5Z" />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
       <div className="pointer-events-none absolute bottom-6 text-xs text-zinc-400 [@media(max-height:500px)]:hidden">
