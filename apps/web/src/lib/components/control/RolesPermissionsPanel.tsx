@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField } from '../controlStyles';
 import { PanelLoading } from './PanelLoading';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -19,9 +20,6 @@ interface RolesPermissionsPanelProps {
   envKind: EnvironmentKind;
   canMutate: boolean;
 }
-
-const INPUT_CLASS =
-  'rounded-md border border-brand-border bg-brand-surface px-3 py-2 text-sm text-brand-text-primary outline-none';
 
 export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermissionsPanelProps) {
   const [permissions, setPermissions] = useState<EnvironmentPermissionDto[]>([]);
@@ -225,7 +223,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
                 </p>
               </div>
               <div
-                className="inline-flex rounded-md border border-brand-border bg-brand-surface p-0.5"
+                className="inline-flex max-w-full flex-wrap rounded-xl border border-brand-border bg-brand-surface p-1"
                 role="tablist"
                 aria-label="Role scope filter"
               >
@@ -240,9 +238,9 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
                     key={scope}
                     type="button"
                     onClick={() => setScopeFilter(scope)}
-                    className={`cursor-pointer rounded border-0 px-2.5 py-1 text-xs ${
+                    className={`cursor-pointer rounded-lg border-0 px-2.5 py-2 text-xs transition-colors duration-150 hover:text-brand-lime ${
                       scopeFilter === scope
-                        ? 'bg-brand-surface-raised text-brand-text-primary'
+                        ? 'bg-brand-surface-card text-brand-lime shadow-xs'
                         : 'bg-transparent text-brand-text-secondary'
                     }`}
                   >
@@ -332,12 +330,12 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
 
             {canMutate ? (
               <form
-                className="grid min-w-0 gap-2 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] [&>button]:h-9 [&>input]:h-9 [&>input]:min-w-0"
+                className="grid min-w-0 gap-2 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] [&>button]:h-10 [&>input]:min-w-0"
                 onSubmit={(e) => void handleCreatePermission(e)}
               >
                 <input
                   type="text"
-                  className={INPUT_CLASS}
+                  className={controlField}
                   required
                   placeholder="billing:invoices:write"
                   value={newPermSlug}
@@ -347,7 +345,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
                 />
                 <input
                   type="text"
-                  className={INPUT_CLASS}
+                  className={controlField}
                   placeholder="Description (optional)"
                   value={newPermDesc}
                   onChange={(e) => setNewPermDesc(e.currentTarget.value)}
@@ -394,6 +392,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
         open={roleModalOpen}
         title={editingRole ? `Edit Role: ${editingRole.slug}` : 'Create Custom Role'}
         description="Attach environment permission slugs to define granular access policies."
+        variant={editingRole ? 'success' : 'primary'}
         confirmText={editingRole ? 'Save Role' : 'Create Role'}
         loading={busy}
         onConfirm={() => void handleSaveRole()}
@@ -411,7 +410,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
                 <span>Role Slug</span>
                 <input
                   type="text"
-                  className={INPUT_CLASS}
+                  className={controlField}
                   required
                   value={roleSlug}
                   onChange={(e) => setRoleSlug(e.currentTarget.value)}
@@ -437,7 +436,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
             <span>Display Name</span>
             <input
               type="text"
-              className={INPUT_CLASS}
+              className={controlField}
               required
               value={roleName}
               onChange={(e) => setRoleName(e.currentTarget.value)}
@@ -448,7 +447,7 @@ export function RolesPermissionsPanel({ appId, envKind, canMutate }: RolesPermis
             <span>Description</span>
             <input
               type="text"
-              className={INPUT_CLASS}
+              className={controlField}
               value={roleDesc}
               onChange={(e) => setRoleDesc(e.currentTarget.value)}
               placeholder="Can manage invoices and subscriptions"

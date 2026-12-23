@@ -1,5 +1,6 @@
 'use client';
 
+import { controlField, controlTable } from '../controlStyles';
 import { useRef, useState, type FormEvent } from 'react';
 import { controlApi } from '$lib/api/control';
 import type {
@@ -34,9 +35,6 @@ interface KeysDomainsPanelProps {
   onReload: () => Promise<void>;
   onAppDeleted: () => Promise<void>;
 }
-
-const INPUT_MONO_CLASS =
-  'rounded-md border border-brand-border bg-brand-surface px-3 py-2 font-mono text-xs text-brand-text-primary outline-none transition-colors focus:border-[#296ff0] disabled:cursor-not-allowed disabled:opacity-50';
 
 function KeysDomainsInner({
   appId,
@@ -231,7 +229,7 @@ function KeysDomainsInner({
         </div>
 
         <form
-          className="flex min-w-0 flex-wrap items-center gap-2 [&>button]:h-9 [&>input]:h-9 [&>input]:max-w-full"
+          className="flex min-w-0 flex-wrap items-center gap-2 [&>button]:h-10 [&>input]:max-w-full"
           onSubmit={(e) => void handleCreateCredential(e)}
         >
           <Dropdown
@@ -245,7 +243,7 @@ function KeysDomainsInner({
             ]}
           />
           <input
-            className="min-w-50 flex-1 rounded-md border border-brand-border bg-brand-surface px-3 py-2 text-sm text-brand-text-primary outline-none"
+            className={`${controlField} flex-1 basis-50`}
             type="text"
             value={credName}
             onChange={(e) => setCredName(e.currentTarget.value)}
@@ -263,8 +261,8 @@ function KeysDomainsInner({
           </Button>
         </form>
 
-        <div className="overflow-x-auto rounded-lg border border-brand-border">
-          <table className="w-full border-collapse text-left">
+        <div className="@container overflow-x-auto rounded-lg border border-brand-border">
+          <table className={controlTable}>
             <thead>
               <tr>
                 <th className="border-b border-brand-border bg-brand-surface px-3.5 py-2.5 text-xs text-brand-text-secondary">
@@ -285,15 +283,21 @@ function KeysDomainsInner({
             <tbody>
               {credentials.map((c) => (
                 <tr key={c.id}>
-                  <td className="border-b border-brand-border px-3.5 py-3 text-xs text-neutral-300">
+                  <td className="border-b border-brand-border px-3.5 py-3 text-xs text-brand-text-secondary">
                     <strong>{c.name}</strong>
                   </td>
-                  <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                  <td
+                    data-label="Type"
+                    className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                  >
                     {c.credential_type}
                   </td>
-                  <td className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-neutral-300">
+                  <td
+                    data-label="Key / Prefix"
+                    className="border-b border-brand-border px-3.5 py-3 font-mono text-xs text-brand-text-secondary"
+                  >
                     {c.public_key ? (
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
                         <span>{c.public_key}</span>
                         <CopyButton
                           label="Copy publishable key"
@@ -304,7 +308,10 @@ function KeysDomainsInner({
                       <span>{c.key_prefix}••••••••</span>
                     )}
                   </td>
-                  <td className="border-b border-brand-border px-3.5 py-3 text-xs">
+                  <td
+                    data-label="Status"
+                    className="border-b border-brand-border px-3.5 py-3 text-xs"
+                  >
                     <Badge variant={c.revoked_at ? 'danger' : 'success'} size="sm" dot>
                       {c.revoked_at ? 'Revoked' : 'Active'}
                     </Badge>
@@ -358,7 +365,7 @@ function KeysDomainsInner({
             <span className="text-xs text-brand-text-secondary">Domain Name</span>
             <input
               type="text"
-              className={INPUT_MONO_CLASS}
+              className={`${controlField} font-mono`}
               value={domainInput}
               onChange={(e) => setDomainInput(e.currentTarget.value)}
               placeholder={envKind === 'development' ? 'localhost:5174' : 'app.ferrum.io'}
@@ -425,7 +432,7 @@ function KeysDomainsInner({
               <div key={d.id} className="flex flex-col gap-2.5 task-surface p-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <code className="text-sm text-white">{d.domain}</code>
+                    <code className="text-sm text-brand-text-primary">{d.domain}</code>
                     <Badge variant={d.is_verified ? 'success' : 'warning'} size="sm" dot>
                       {d.is_verified ? 'Verified' : 'Pending DNS'}
                     </Badge>
@@ -447,7 +454,7 @@ function KeysDomainsInner({
                         {d.allowed_origins.map((origin) => (
                           <span
                             key={origin}
-                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-white"
+                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-brand-text-primary"
                           >
                             <span className="truncate">{origin}</span>
                             <CopyButton value={origin} label="Copy origin" />
@@ -468,7 +475,7 @@ function KeysDomainsInner({
                         {d.redirect_uris.map((uri) => (
                           <span
                             key={uri}
-                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-white"
+                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-brand-text-primary"
                           >
                             <span className="truncate">{uri}</span>
                             <CopyButton value={uri} label="Copy redirect URI" />
@@ -489,7 +496,7 @@ function KeysDomainsInner({
                         {d.post_logout_redirect_uris.map((logoutUri) => (
                           <span
                             key={logoutUri}
-                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-white"
+                            className="inline-flex min-w-0 items-center justify-between gap-2 rounded border border-brand-border bg-brand-surface-input px-2 py-1 font-mono text-xs text-brand-text-primary"
                           >
                             <span className="truncate">{logoutUri}</span>
                             <CopyButton value={logoutUri} label="Copy post-logout URI" />
@@ -508,9 +515,9 @@ function KeysDomainsInner({
       </div>
 
       {canDeleteApp ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2e2e2e] bg-[#141414] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-danger-border bg-brand-danger-soft px-5 py-4">
           <div>
-            <strong className="text-sm text-[#b7b7b7]">Delete Application</strong>
+            <strong className="text-sm text-brand-danger-text">Delete Application</strong>
             <p className="mt-1 mb-0 text-xs text-brand-text-secondary">
               Soft-deletes &apos;{appName}&apos; and revokes all development and production
               credentials immediately.
