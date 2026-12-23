@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { MouseEventHandler, ReactNode } from 'react';
 
 interface ButtonProps {
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'success' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
@@ -34,11 +34,13 @@ export function Button({
 }: ButtonProps) {
   const variantClass = {
     primary: 'action-button',
+    success:
+      'action-button [--color-control-button:#07804f] [--color-control-button-edge:#05683f] [--color-control-button-hover:#066f45]',
     secondary:
-      'cursor-pointer border border-brand-border-hover bg-brand-surface-card text-brand-text-primary transition-[background-color,scale] duration-150 ease-out hover:bg-brand-surface-alt motion-safe:active:not-focus-visible:scale-97 disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
+      'cursor-pointer border border-brand-border-hover bg-brand-surface-card text-brand-text-primary shadow-xs transition-[border-color,background-color,box-shadow,scale] duration-150 ease-out hover:border-brand-border-strong hover:bg-brand-surface-raised hover:shadow-sm motion-safe:active:not-focus-visible:scale-97 disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
     danger: 'danger-button'
   }[variant];
-  const classes = `${variantClass} relative inline-flex items-center justify-center gap-2 rounded-md text-center font-semibold no-underline select-none ${SIZES[size]} ${full ? 'w-full' : ''} ${className}`;
+  const classes = `${variantClass} relative inline-flex items-center justify-center gap-2 rounded-[10px] text-center font-medium no-underline select-none ${SIZES[size]} ${full ? 'w-full' : ''} ${className}`;
   const unavailable = disabled || loading;
 
   const content = (

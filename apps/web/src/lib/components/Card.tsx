@@ -25,7 +25,7 @@ export function Card({
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/60 px-5 py-4">
           <div className="min-w-0 flex-1">
             {title ? (
-              <h3 className="font-heading text-base font-semibold tracking-tight text-white">
+              <h3 className="font-heading text-base font-semibold tracking-tight text-brand-text-primary">
                 {title}
               </h3>
             ) : null}

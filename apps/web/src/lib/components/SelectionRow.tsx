@@ -42,7 +42,7 @@ export function SelectionRow({
       <span
         className={`flex min-w-0 cursor-pointer items-center transition-colors duration-200 ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action-focus peer-disabled:cursor-not-allowed peer-disabled:opacity-50 ${
           compact
-            ? 'h-8 min-h-8 gap-2 rounded-lg border border-brand-border-hover bg-brand-surface-input px-2.5 text-brand-text-primary hover:border-brand-border-strong hover:bg-brand-surface-raised'
+            ? 'min-h-10 gap-2 rounded-[10px] border border-brand-border-hover bg-brand-surface-input px-2.5 text-brand-text-primary shadow-xs hover:border-brand-border-strong hover:bg-brand-surface-raised'
             : 'min-h-11 gap-3.5 rounded-xl border border-brand-border bg-brand-surface-card px-3.5 py-2.5 text-brand-text-primary hover:border-brand-border-strong hover:bg-brand-surface-raised'
         }`}
       >
@@ -52,7 +52,7 @@ export function SelectionRow({
           } ${
             checked
               ? 'checkbox-circle-checked'
-              : 'border border-zinc-600 bg-zinc-900/60 text-transparent group-hover:border-zinc-400'
+              : 'border border-brand-border-strong bg-brand-surface-input text-transparent group-hover:border-action'
           }`}
           aria-hidden="true"
         >
@@ -72,8 +72,8 @@ export function SelectionRow({
           <span
             id={`${id}-label`}
             className={`min-w-0 tracking-tight ${
-              compact ? 'truncate text-xs font-medium' : 'text-sm font-medium wrap-break-word'
-            } ${checked ? 'text-white' : 'text-brand-text-primary'}`}
+              compact ? 'text-xs font-medium wrap-anywhere' : 'text-sm font-medium wrap-break-word'
+            } text-brand-text-primary`}
           >
             {children ?? label}
           </span>

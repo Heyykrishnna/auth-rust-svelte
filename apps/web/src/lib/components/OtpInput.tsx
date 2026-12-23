@@ -76,7 +76,7 @@ export function OtpInput({
       <span
         key={index}
         aria-hidden="true"
-        className={`grid h-13 min-w-0 flex-1 place-items-center rounded-xl border bg-brand-surface-card font-mono text-xl font-bold text-white transition-colors sm:h-15 sm:text-2xl ${
+        className={`grid h-13 min-w-0 flex-1 place-items-center rounded-xl border bg-brand-surface-card font-mono text-xl font-bold text-brand-text-primary transition-colors sm:h-15 sm:text-2xl ${
           invalid
             ? 'border-brand-danger ring-2 ring-brand-danger/30'
             : isCurrent
