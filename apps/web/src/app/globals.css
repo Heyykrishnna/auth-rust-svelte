@@ -104,6 +104,10 @@
   --color-brand-warning-border: #4b3d18;
   --color-brand-warning-text: #fcd34d;
   --color-brand-info: #a3a89a;
+  --color-control-button: #0070f3;
+  --color-control-button-hover: #0062d6;
+  --color-control-button-edge: #005dd1;
+  --shadow-control-button: inset 0 1px 0 rgb(255 255 255 / 24%), 0 1px 2px rgb(0 0 0 / 8%);
   --color-action: #2863da;
   --color-action-ink: #ffffff;
   --color-action-danger: #dc2626;
@@ -115,6 +119,10 @@
 
 @utility action-button {
   @apply cursor-pointer border border-transparent bg-action text-action-ink transition-[opacity,background-color,scale] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55;
+  [data-control-theme] & {
+    @apply rounded-[10px] border-control-button-edge bg-control-button font-medium shadow-control-button focus-visible:outline-offset-2;
+    --color-action-hover: var(--color-control-button-hover);
+  }
   @media (hover: hover) and (pointer: fine) {
     &:not(:disabled, [aria-disabled='true']):hover {
       background-color: var(--color-action-hover);
@@ -221,6 +229,52 @@ dialog[open]::backdrop {
     --color-text-muted: var(--color-brand-text-secondary);
     --color-text-subtle: var(--color-brand-text-muted);
     --color-error: var(--color-brand-danger);
+  }
+
+  [data-control-theme] {
+    --font-heading: landing-manrope, system-ui, sans-serif;
+    --font-display: var(--font-heading);
+    --font-sans: landing-inter, system-ui, sans-serif;
+    --font-mono: landing-jetbrains-mono, monospace;
+    --color-brand-surface: #f4f5f9;
+    --color-brand-surface-card: #fff;
+    --color-brand-surface-input: #fff;
+    --color-brand-surface-glass: #fff;
+    --color-brand-surface-raised: #f8f9fc;
+    --color-brand-surface-alt: #eceff6;
+    --color-brand-border: #e1e4ec;
+    --color-brand-border-hover: #d5d9e3;
+    --color-brand-border-strong: #a2abba;
+    --color-brand-border-focus: #3262ed;
+    --color-brand-text-primary: #161820;
+    --color-brand-text-secondary: #545b6b;
+    --color-brand-text-muted: #656c7c;
+    --color-brand-text-subtle: #656c7c;
+    --color-brand-lime: #2855d9;
+    --color-brand-lime-hover: #1c43ba;
+    --color-brand-lime-soft: #edf2ff;
+    --color-brand-lime-ink: #fff;
+    --color-brand-danger-soft: #fff1f2;
+    --color-brand-danger-border: #fecdd3;
+    --color-brand-danger-text: #b41037;
+    --color-brand-success-soft: #ecfdf5;
+    --color-brand-success-border: #a7f3d0;
+    --color-brand-success-text: #047652;
+    --color-brand-warning-soft: #fffbeb;
+    --color-brand-warning-border: #fde68a;
+    --color-brand-warning-text: #904400;
+    --color-brand-info: #3154c9;
+    --color-action: #305ded;
+    --color-action-hover: #204bcc;
+    --color-action-focus: #3262ed;
+    --color-chart: var(--color-action);
+    --color-text: var(--color-brand-text-primary);
+    --color-text-muted: var(--color-brand-text-secondary);
+    --color-text-subtle: var(--color-brand-text-muted);
+    --color-primary: var(--color-action);
+    --color-border: var(--color-brand-border);
+    --color-bg: var(--color-brand-surface);
+    --color-bg-surface: var(--color-brand-surface-card);
   }
 
   :where(button, a, summary, [role='button']) {
