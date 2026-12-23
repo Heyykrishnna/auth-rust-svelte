@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { controlSurface } from './controlStyles';
 
 interface DropdownOption<Value extends string> {
   value: Value;
@@ -40,11 +41,58 @@ export function Dropdown<Value extends string>({
   const unavailable = disabled || options.length === 0;
   const isOpen = open && !unavailable;
 
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    const list = listRef.current;
+    if (!isOpen || !trigger || !list || !list.showPopover) return;
+
+    const place = () => {
+      const rect = trigger.getBoundingClientRect();
+      const gutter = 12;
+      const width = Math.min(
+        Math.max(rect.width, 160),
+        document.documentElement.clientWidth - 2 * gutter
+      );
+      const left = getComputedStyle(trigger).direction === 'rtl' ? rect.right - width : rect.left;
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const below = top + (viewport?.height ?? window.innerHeight) - rect.bottom - gutter;
+      const above = rect.top - top - gutter;
+      list.style.width = width + 'px';
+      const up = below < Math.min(240, list.scrollHeight + 2) && above > below;
+      list.style.left =
+        Math.max(gutter, Math.min(left, document.documentElement.clientWidth - width - gutter)) +
+        'px';
+      list.style.maxHeight = Math.max(0, Math.min(240, up ? above : below)) + 'px';
+      list.style.top = (up ? rect.top - list.offsetHeight - 6 : rect.bottom + 6) + 'px';
+      list.style.setProperty('--transform-origin', up ? 'bottom center' : 'top center');
+    };
+    list.popover = 'manual';
+    list.showPopover();
+    place();
+    const reposition = (event: Event) => {
+      if (event.target !== list) place();
+    };
+    window.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
+    window.addEventListener('scroll', reposition, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+      window.removeEventListener('scroll', reposition, true);
+      if (list.matches(':popover-open')) list.hidePopover();
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     function handlePointerDown(event: PointerEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        event.target instanceof Node &&
+        !containerRef.current.contains(event.target)
+      ) {
         setOpen(false);
         setActive(-1);
         searchRef.current = '';
@@ -162,11 +210,11 @@ export function Dropdown<Value extends string>({
           }
         }}
         onKeyDown={handleKeyDown}
-        className="peer inline-flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg border border-brand-border-hover bg-brand-surface-input px-3 text-left text-sm text-brand-text-primary transition-colors hover:border-brand-border-strong hover:bg-brand-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${controlSurface} peer group inline-flex h-10 w-full cursor-pointer items-center justify-between gap-2 px-3 text-start text-sm font-medium outline-none aria-expanded:border-action aria-expanded:ring-3 aria-expanded:ring-action/12`}
       >
         <span className="min-w-0 truncate">{options[selection]?.label ?? placeholder}</span>
         <svg
-          className="size-4 shrink-0 text-brand-text-secondary"
+          className="size-4 shrink-0 text-brand-text-secondary group-focus-visible:transition-none group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
           viewBox="0 0 16 16"
           fill="none"
           aria-hidden="true"
@@ -187,7 +235,7 @@ export function Dropdown<Value extends string>({
           id={id}
           role="listbox"
           aria-label={label}
-          className="absolute start-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-lg border border-brand-border-hover bg-brand-surface-raised p-1 text-brand-text-primary shadow-xl duration-150 ease-out peer-focus-visible:transition-none motion-safe:transition-[opacity,transform] motion-safe:starting:-translate-y-1 motion-safe:starting:opacity-0"
+          className="absolute start-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-xl border border-brand-border bg-brand-surface-card p-1 text-brand-text-primary shadow-[0_8px_24px_-6px_rgb(16_24_40/0.16),0_2px_5px_rgb(16_24_40/0.05)] peer-focus-visible:transition-none [&[popover]]:fixed [&[popover]]:inset-auto [&[popover]]:m-0 [&[popover]]:min-w-0"
         >
           {options.map((option, index) => (
             <button
@@ -197,9 +245,10 @@ export function Dropdown<Value extends string>({
               id={`${id}-${index}`}
               tabIndex={-1}
               aria-selected={option.value === value}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(index)}
-              className={`flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-left text-sm wrap-anywhere text-brand-text-primary hover:bg-brand-surface-alt ${
-                active === index ? 'bg-brand-surface-alt' : ''
+              className={`flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border-0 px-2.5 py-2 text-start text-sm wrap-anywhere transition-colors duration-150 hover:bg-brand-surface-alt aria-selected:font-medium aria-selected:text-brand-lime ${
+                active === index ? 'bg-brand-surface-alt' : 'bg-transparent'
               }`}
             >
               <span>{option.label}</span>
