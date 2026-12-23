@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import type { ApplicationWithEnvironmentsDto, WorkspaceSummary } from '$lib/api/types';
 import { Button } from '$lib/components/Button';
 import { Dropdown } from '$lib/components/Dropdown';
+import { SidebarNav } from './SidebarNav';
 import { SignetMark } from '$lib/components/SignetMark';
 import { workspaceHref, type WorkspaceView } from '$lib/control/navigation';
 import { getInitials } from '$lib/control/permissions';
@@ -50,7 +51,7 @@ const LINKS = [
   },
   {
     view: 'security',
-    label: 'Account Security',
+    label: 'Account security',
     icon: 'M208 40H48a16 16 0 0 0-16 16v56c0 68.66 43.15 111.41 92.42 126.78a12 12 0 0 0 7.16 0C180.85 223.41 224 180.66 224 112V56a16 16 0 0 0-16-16z'
   }
 ] as const;
@@ -85,15 +86,15 @@ export function WorkspaceHome({
   }, [view, workspace?.name]);
 
   return (
-    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="flex min-w-0 flex-col gap-5 border-b border-brand-border bg-brand-surface p-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-brand-surface text-brand-text-primary lg:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="flex min-w-0 flex-col gap-3 border-b border-brand-border bg-brand-surface-card px-4 py-5 lg:sticky lg:top-0 lg:h-dvh lg:gap-6 lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="flex min-w-0 items-center justify-between gap-3 px-[0.35rem]">
           <Link
             href={workspaceHref(workspace?.id)}
-            className="inline-flex items-center gap-[0.55rem] rounded font-display text-2xl font-semibold tracking-tight text-white no-underline focus-visible:outline-2 focus-visible:outline-brand-lime"
+            className="inline-flex items-center gap-[0.55rem] rounded font-heading text-xl font-extrabold tracking-tight text-brand-text-primary no-underline focus-visible:outline-2 focus-visible:outline-brand-lime"
             aria-label="Signet workspace applications"
           >
-            <SignetMark size={20} className="shrink-0 text-white" />
+            <SignetMark size={25} className="shrink-0 text-action" />
             <span>Signet</span>
           </Link>
           {control.developer ? (
@@ -106,8 +107,8 @@ export function WorkspaceHome({
         </div>
 
         <div className="grid min-w-0 gap-1.5">
-          <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
-            Workspace
+          <span className="text-xs font-medium text-brand-text-secondary">
+            Workspace {workspace && <span className="lg:hidden">· {workspace.role}</span>}
           </span>
           <div className="flex min-w-0 items-center gap-2">
             <Dropdown
@@ -125,12 +126,12 @@ export function WorkspaceHome({
             />
             <button
               type="button"
-              className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none font-light text-brand-text-secondary transition-colors hover:bg-brand-surface-raised hover:text-white focus-visible:outline-2 focus-visible:outline-action-focus"
+              className="inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-brand-border-hover bg-brand-surface-card p-0 text-xl leading-none font-normal text-brand-text-secondary shadow-xs transition-colors hover:bg-brand-lime-soft hover:text-brand-lime focus-visible:outline-2 focus-visible:outline-action-focus motion-safe:active:scale-97"
               aria-label="Create workspace"
               title="Create workspace"
               onClick={onCreateWorkspace}
             >
-              <span className="text-xl leading-none font-light" aria-hidden="true">
+              <span className="text-xl leading-none font-normal" aria-hidden="true">
                 +
               </span>
             </button>
@@ -138,16 +139,17 @@ export function WorkspaceHome({
         </div>
 
         {workspace ? (
-          <nav
-            className="flex min-w-0 flex-wrap gap-1 border-t border-brand-border py-2 lg:grid lg:py-4"
-            aria-label="Workspace navigation"
+          <SidebarNav
+            active={view}
+            className="grid grid-cols-4 gap-0.5 lg:grid-cols-1 lg:gap-1.5"
+            label="Workspace navigation"
           >
             {LINKS.map((link) => (
               <Link
                 key={link.view}
                 href={workspaceHref(workspace.id, link.view)}
                 aria-current={view === link.view ? 'page' : undefined}
-                className="inline-flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 text-sm font-medium text-brand-text-secondary no-underline transition-colors duration-200 ease-out hover:bg-brand-surface-raised hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime aria-[current=page]:border-brand-border-hover aria-[current=page]:bg-brand-surface-alt aria-[current=page]:text-white sm:gap-2.5 sm:px-3"
+                className="inline-flex min-w-0 flex-col items-center gap-1 rounded-[10px] px-0.5 py-2.5 text-[11px] font-medium text-brand-text-secondary no-underline transition-colors duration-200 ease-out not-aria-[current=page]:hover:bg-brand-surface-raised not-aria-[current=page]:hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime aria-[current=page]:font-semibold aria-[current=page]:text-brand-lime sm:text-sm lg:flex-row lg:gap-3 lg:px-3"
               >
                 <svg
                   className="size-4 shrink-0"
@@ -157,10 +159,17 @@ export function WorkspaceHome({
                 >
                   <path d={link.icon} />
                 </svg>
-                {link.label}
+                {link.view === 'security' ? (
+                  <>
+                    <span className="lg:hidden">Security</span>
+                    <span className="hidden lg:inline">{link.label}</span>
+                  </>
+                ) : (
+                  link.label
+                )}
               </Link>
             ))}
-          </nav>
+          </SidebarNav>
         ) : null}
 
         {control.developer ? (
@@ -171,7 +180,7 @@ export function WorkspaceHome({
               className="flex min-w-0 items-center gap-2.5 rounded-md text-brand-text-primary no-underline hover:text-brand-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
             >
               <span
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-surface-alt text-xs font-semibold"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-lime-soft text-xs font-semibold text-brand-lime"
                 aria-hidden="true"
               >
                 {getInitials(control.developer.display_name, control.developer.email)}
@@ -190,9 +199,9 @@ export function WorkspaceHome({
         ) : null}
       </aside>
 
-      <div className="min-w-0 bg-brand-surface-input lg:my-2 lg:me-2 lg:rounded-2xl lg:border lg:border-brand-border">
-        <header className="border-b border-brand-border">
-          <div className="flex min-h-16 w-full items-center justify-between gap-3 px-4 text-sm sm:px-6 lg:px-8">
+      <div className="min-w-0 bg-brand-surface">
+        <header className="hidden border-b border-brand-border bg-brand-surface-card lg:block">
+          <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 text-sm sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               {workspace ? (
                 <WorkspaceAvatar workspace={workspace} className="size-7 rounded-md text-[10px]" />
@@ -206,23 +215,15 @@ export function WorkspaceHome({
                 {workspace.role}
               </span>
             ) : null}
-            {control.developer ? (
-              <Link
-                href={workspaceHref(workspace?.id, 'security')}
-                className="shrink-0 rounded text-xs text-brand-text-secondary no-underline hover:text-brand-lime focus-visible:outline-2 focus-visible:outline-brand-lime lg:hidden"
-              >
-                Account security
-              </Link>
-            ) : null}
           </div>
         </header>
 
-        <main className="grid w-full gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-9 lg:px-8">
-          <div key={view} className="grid w-full gap-5 sm:gap-6">
+        <main className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-9 lg:px-8">
+          <div key={view} className="grid w-full min-w-0 grid-cols-1 gap-5 sm:gap-6">
             {view === 'security' ? (
               <AccountSecurityPanel />
             ) : workspace && control.developer ? (
-              <div key={workspace.id} className="grid w-full gap-5 sm:gap-6">
+              <div key={workspace.id} className="grid w-full min-w-0 grid-cols-1 gap-5 sm:gap-6">
                 {view === 'team' ? (
                   <WorkspaceTeam
                     workspace={workspace}
