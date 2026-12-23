@@ -1,12 +1,13 @@
 'use client';
 
 import { Button } from '../Button';
-import { PanelLoading } from './PanelLoading';
+import { PanelError, PanelLoading } from './PanelLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dropdown } from '$lib/components/Dropdown';
 import { workspaceHref } from '$lib/control/navigation';
+import { SidebarNav } from './SidebarNav';
 import { SignetMark } from '$lib/components/SignetMark';
 import { SectionHeader } from '$lib/components/control/SectionHeader';
 import { OverviewPanel } from '$lib/components/control/OverviewPanel';
@@ -146,15 +147,30 @@ export function ApplicationConsole({
 
   useEffect(() => {
     if (!mobileSidebarOpen) return;
-    mobileCloseButtonRef.current?.focus();
+    const desktop = window.matchMedia('(min-width: 961px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileSidebarOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    mobileCloseButtonRef.current?.focus({ preventScroll: true });
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
         setMobileSidebarOpen(false);
-        mobileMenuButtonRef.current?.focus();
+        requestAnimationFrame(() => mobileMenuButtonRef.current?.focus());
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', closeOnDesktop);
+      document.body.style.overflow = overflow;
+    };
   }, [mobileSidebarOpen]);
 
   async function refreshWorkspaceApplications() {
@@ -173,7 +189,7 @@ export function ApplicationConsole({
 
   function closeSidebar() {
     setMobileSidebarOpen(false);
-    mobileMenuButtonRef.current?.focus();
+    requestAnimationFrame(() => mobileMenuButtonRef.current?.focus());
   }
 
   function selectNav(section: SectionId) {
@@ -181,18 +197,14 @@ export function ApplicationConsole({
     if (mobileSidebarOpen) closeSidebar();
   }
 
-  const navItemClass = (section: SectionId) =>
-    `flex w-full cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 text-left text-[0.84rem] font-medium transition-colors duration-200 ${
-      activeSection === section
-        ? 'border-brand-border-hover bg-brand-surface-alt text-white'
-        : 'border-transparent bg-transparent text-brand-text-secondary hover:bg-brand-surface-raised hover:text-brand-text-primary'
-    }`;
+  const navItemClass =
+    'flex w-full min-h-10 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-start text-sm font-medium text-brand-text-secondary transition-colors duration-150 not-aria-[current=page]:hover:bg-brand-surface-raised not-aria-[current=page]:hover:text-brand-text-primary aria-[current=page]:font-semibold aria-[current=page]:text-brand-lime';
 
   return (
-    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary min-[961px]:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-brand-surface text-brand-text-primary min-[961px]:grid-cols-[16rem_minmax(0,1fr)]">
       <button
         type="button"
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 ease-out min-[961px]:hidden ${
+        className={`fixed inset-0 z-40 bg-slate-950/40 transition-opacity duration-200 ease-out min-[961px]:hidden ${
           mobileSidebarOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         tabIndex={-1}
@@ -202,36 +214,45 @@ export function ApplicationConsole({
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-66 flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface p-4 transition-transform duration-250 ease-drawer min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
-          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full max-[961px]:invisible'
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[90vw] flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface-card px-4 py-5 transition-[translate,visibility] duration-[280ms] ease-disclosure motion-reduce:transition-none min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
+          mobileSidebarOpen
+            ? 'visible translate-x-0 shadow-2xl'
+            : '-translate-x-full max-[961px]:invisible'
         }`}
         aria-label="Control Plane navigation"
       >
         <div className="flex items-center justify-between px-1.5">
           <Link
-            className="flex items-center gap-2 rounded font-display text-2xl font-semibold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-brand-lime"
+            className="flex items-center gap-2 rounded font-heading text-xl font-extrabold tracking-tight text-brand-text-primary focus-visible:outline-2 focus-visible:outline-brand-lime"
             href={workspaceHref(controlState.activeWorkspace?.id)}
             aria-label="Signet workspace applications"
           >
-            <SignetMark size={20} className="brand-icon" />
+            <SignetMark size={25} className="text-action" />
             <span>Signet</span>
           </Link>
           <button
             type="button"
             ref={mobileCloseButtonRef}
-            className="inline-flex min-h-8 shrink-0 action-button items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold min-[961px]:hidden"
+            className="inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-brand-border-hover bg-brand-surface-card text-brand-text-secondary shadow-xs transition-colors hover:bg-brand-surface-raised hover:text-brand-text-primary min-[961px]:hidden"
             onClick={closeSidebar}
             aria-label="Close sidebar"
           >
-            Close
+            <svg
+              aria-hidden="true"
+              className="size-4"
+              viewBox="0 0 20 20"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            >
+              <path d="m4 4 12 12M4 16 16 4" />
+            </svg>
           </button>
         </div>
 
         <div className="flex flex-col gap-3 border-b border-brand-border pb-4">
           <div className="grid min-w-0 gap-1.5">
-            <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
-              Workspace
-            </span>
+            <span className="text-xs font-medium text-brand-text-secondary">Workspace</span>
             <Dropdown
               label="Workspace selector"
               value={controlState.activeWorkspace?.id ?? ''}
@@ -249,9 +270,7 @@ export function ApplicationConsole({
 
           <div className="flex min-w-0 items-end gap-2">
             <div className="grid min-w-0 flex-1 gap-1.5">
-              <span className="font-mono text-[11px] tracking-widest text-brand-text-muted uppercase">
-                Application
-              </span>
+              <span className="text-xs font-medium text-brand-text-secondary">Application</span>
               <Dropdown
                 label="Application selector"
                 value={controlState.activeApplication?.application.id ?? ''}
@@ -277,10 +296,13 @@ export function ApplicationConsole({
             {allowMutate && (
               <button
                 type="button"
-                className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none font-light text-brand-text-secondary transition-colors hover:bg-brand-surface-raised hover:text-white focus-visible:outline-2 focus-visible:outline-action-focus"
+                className="inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-brand-border-hover bg-brand-surface-card p-0 text-xl leading-none font-normal text-brand-text-secondary shadow-xs transition-colors hover:bg-brand-lime-soft hover:text-brand-lime focus-visible:outline-2 focus-visible:outline-action-focus motion-safe:active:scale-97"
                 title="Create application"
                 aria-label="Create application"
-                onClick={onCreateApplication}
+                onClick={() => {
+                  if (mobileSidebarOpen) setMobileSidebarOpen(false);
+                  onCreateApplication();
+                }}
               >
                 <span aria-hidden="true">+</span>
               </button>
@@ -288,15 +310,15 @@ export function ApplicationConsole({
           </div>
 
           <div
-            className="grid grid-cols-2 rounded-md border border-brand-border bg-brand-surface p-0.5"
+            className="grid grid-cols-2 rounded-xl border border-brand-border bg-brand-surface p-1"
             role="group"
             aria-label="Environment switcher"
           >
             <button
               type="button"
-              className={`cursor-pointer rounded border-0 px-1.5 py-1.5 text-[0.74rem] font-medium transition-colors duration-200 ${
+              className={`cursor-pointer rounded-lg border-0 px-1.5 py-2 text-[0.74rem] font-medium transition-colors duration-200 ${
                 controlState.selectedEnvKind === 'development'
-                  ? 'bg-[#202020] text-[#c9c9c9]'
+                  ? 'bg-brand-surface-card text-brand-lime shadow-sm'
                   : 'bg-transparent text-brand-text-secondary'
               }`}
               aria-pressed={controlState.selectedEnvKind === 'development'}
@@ -306,9 +328,9 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={`cursor-pointer rounded border-0 px-1.5 py-1.5 text-[0.74rem] font-medium transition-colors duration-200 ${
+              className={`cursor-pointer rounded-lg border-0 px-1.5 py-2 text-[0.74rem] font-medium transition-colors duration-200 ${
                 controlState.selectedEnvKind === 'production'
-                  ? 'bg-[#1f1f1f] text-[#b8b8b8]'
+                  ? 'bg-brand-surface-card text-brand-lime shadow-sm'
                   : 'bg-transparent text-brand-text-secondary'
               }`}
               aria-pressed={controlState.selectedEnvKind === 'production'}
@@ -319,14 +341,19 @@ export function ApplicationConsole({
           </div>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-4" aria-label="Dashboard sections">
+        <SidebarNav
+          active={activeSection}
+          className="flex flex-1 flex-col gap-5"
+          label="Dashboard sections"
+        >
           <div className="flex flex-col gap-0.5">
             <span className="px-2 pb-1 font-mono text-[11px] tracking-widest text-brand-text-secondary uppercase">
               Workspace
             </span>
             <button
               type="button"
-              className={navItemClass('overview')}
+              className={navItemClass}
+              aria-current={activeSection === 'overview' ? 'page' : undefined}
               onClick={() => selectNav('overview')}
             >
               <svg
@@ -341,7 +368,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('analytics')}
+              className={navItemClass}
+              aria-current={activeSection === 'analytics' ? 'page' : undefined}
               onClick={() => selectNav('analytics')}
             >
               <svg
@@ -356,7 +384,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('auth')}
+              className={navItemClass}
+              aria-current={activeSection === 'auth' ? 'page' : undefined}
               onClick={() => selectNav('auth')}
             >
               <svg
@@ -371,7 +400,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('keys')}
+              className={navItemClass}
+              aria-current={activeSection === 'keys' ? 'page' : undefined}
               onClick={() => selectNav('keys')}
             >
               <svg
@@ -392,7 +422,8 @@ export function ApplicationConsole({
             </span>
             <button
               type="button"
-              className={navItemClass('users')}
+              className={navItemClass}
+              aria-current={activeSection === 'users' ? 'page' : undefined}
               onClick={() => selectNav('users')}
             >
               <svg
@@ -412,7 +443,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('organizations')}
+              className={navItemClass}
+              aria-current={activeSection === 'organizations' ? 'page' : undefined}
               onClick={() => selectNav('organizations')}
             >
               <svg
@@ -427,7 +459,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('webhooks')}
+              className={navItemClass}
+              aria-current={activeSection === 'webhooks' ? 'page' : undefined}
               onClick={() => selectNav('webhooks')}
             >
               <svg
@@ -448,7 +481,8 @@ export function ApplicationConsole({
             </span>
             <button
               type="button"
-              className={navItemClass('roles')}
+              className={navItemClass}
+              aria-current={activeSection === 'roles' ? 'page' : undefined}
               onClick={() => selectNav('roles')}
             >
               <svg
@@ -463,7 +497,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('audit')}
+              className={navItemClass}
+              aria-current={activeSection === 'audit' ? 'page' : undefined}
               onClick={() => selectNav('audit')}
             >
               <svg
@@ -478,7 +513,8 @@ export function ApplicationConsole({
             </button>
             <button
               type="button"
-              className={navItemClass('security')}
+              className={navItemClass}
+              aria-current={activeSection === 'security' ? 'page' : undefined}
               onClick={() => selectNav('security')}
             >
               <svg
@@ -492,13 +528,13 @@ export function ApplicationConsole({
               Account Security
             </button>
           </div>
-        </nav>
+        </SidebarNav>
 
         <div className="flex flex-col gap-2.5 border-t border-brand-border pt-3.5">
           {controlState.developer && (
             <>
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-brand-surface">
+                <span className="inline-flex size-[30px] shrink-0 items-center justify-center rounded-full bg-brand-lime-soft text-xs font-semibold text-brand-lime">
                   {getInitials(controlState.developer.display_name, controlState.developer.email)}
                 </span>
                 <div className="flex min-w-0 flex-col">
@@ -518,28 +554,37 @@ export function ApplicationConsole({
         </div>
       </aside>
 
-      <div className="min-w-0 bg-brand-surface-input lg:my-2 lg:me-2 lg:rounded-2xl lg:border lg:border-brand-border">
-        <header className="sticky top-0 z-30 border-b border-brand-border bg-brand-surface-input lg:rounded-t-2xl">
+      <div inert={mobileSidebarOpen} className="min-w-0 bg-brand-surface">
+        <header className="sticky top-0 z-30 border-b border-brand-border bg-brand-surface-card">
           <div className="flex min-h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuButtonRef}
                 type="button"
-                className="inline-flex min-h-8 shrink-0 action-button items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold min-[961px]:hidden"
+                className="inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-brand-border-hover bg-brand-surface-card text-brand-text-secondary shadow-xs transition-colors hover:bg-brand-surface-raised hover:text-brand-text-primary min-[961px]:hidden"
                 onClick={openSidebar}
                 aria-label="Open navigation menu"
                 aria-expanded={mobileSidebarOpen}
               >
-                Menu
+                <svg
+                  aria-hidden="true"
+                  className="size-5"
+                  viewBox="0 0 20 20"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                >
+                  <path d="M3 5h14M3 10h14M3 15h14" />
+                </svg>
               </button>
               <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Current section">
                 <Link
-                  className="truncate rounded text-brand-text-secondary hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-brand-lime"
+                  className="hidden truncate rounded text-brand-text-secondary hover:text-brand-text-primary focus-visible:outline-2 focus-visible:outline-brand-lime sm:inline"
                   href={workspaceHref(controlState.activeWorkspace?.id)}
                 >
                   {controlState.activeWorkspace?.name ?? 'Workspace'}
                 </Link>
-                <span className="text-brand-text-muted" aria-hidden="true">
+                <span className="hidden text-brand-text-muted sm:inline" aria-hidden="true">
                   /
                 </span>
                 {controlState.activeApplication && (
@@ -553,7 +598,7 @@ export function ApplicationConsole({
                   </>
                 )}
                 <span
-                  className="min-w-0 truncate font-medium text-brand-text-primary"
+                  className="min-w-0 font-medium text-brand-text-primary sm:truncate"
                   aria-current="page"
                 >
                   {sectionTitles[activeSection]}
@@ -577,10 +622,10 @@ export function ApplicationConsole({
           </div>
         </header>
 
-        <main className="grid w-full min-w-0 grid-cols-1 gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-7 lg:px-8">
+        <main className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-7 lg:px-8">
           {!allowMutate && (
             <div
-              className="rounded-lg border border-[#3d3d3d] bg-[#202020] px-4 py-2.5 text-xs text-[#c9c9c9]"
+              className="rounded-lg border border-brand-warning-border bg-brand-warning-soft px-4 py-2.5 text-xs text-brand-warning-text"
               role="status"
             >
               Read-only access: your workspace role is <strong>{activeRole}</strong>. Contact a
@@ -595,15 +640,7 @@ export function ApplicationConsole({
                 description="This application has no available environments."
               />
             ) : loadError && ['overview', 'auth', 'keys'].includes(activeSection) ? (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 task-surface p-5"
-              >
-                <p className="text-sm text-brand-danger-text">{loadError}</p>
-                <Button size="sm" onClick={() => void loadActiveEnvironmentData()}>
-                  Retry
-                </Button>
-              </div>
+              <PanelError message={loadError} onRetry={() => void loadActiveEnvironmentData()} />
             ) : loadingEnv &&
               !overview &&
               (activeSection === 'auth' || activeSection === 'keys') ? (
