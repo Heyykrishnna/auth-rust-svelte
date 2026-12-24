@@ -10,11 +10,17 @@ interface WorkspaceAvatarProps {
   className?: string;
 }
 
-export function WorkspaceAvatar({ workspace, alt = '', className = '' }: WorkspaceAvatarProps) {
-  const [failedSource, setFailedSource] = useState<string | undefined>(undefined);
-  const source = workspace.logo_version
+export function workspaceLogoSrc(
+  workspace?: Pick<WorkspaceSummary, 'id' | 'logo_version'>
+): string | undefined {
+  return workspace?.logo_version
     ? `/v1/control/workspaces/${encodeURIComponent(workspace.id)}/logo?v=${encodeURIComponent(workspace.logo_version)}`
     : undefined;
+}
+
+export function WorkspaceAvatar({ workspace, alt = '', className = '' }: WorkspaceAvatarProps) {
+  const [failedSource, setFailedSource] = useState<string | undefined>(undefined);
+  const source = workspaceLogoSrc(workspace);
 
   return (
     <span
