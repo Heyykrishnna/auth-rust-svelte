@@ -140,7 +140,7 @@ export function Protection() {
           <g transform={guard.onPlane('left', [10, 27, 93])}>
             <path
               d="M6 16Q22 15 38 7Q54 15 70 16V35Q70 58 38 77Q6 58 6 35Z"
-              className="fill-blue-50 stroke-blue-300 transition-colors duration-[280ms] group-data-[active=true]:fill-blue-100"
+              className="fill-blue-50 stroke-blue-300 transition-colors duration-280 group-data-[active=true]:fill-blue-100"
             />
             <g className={clsx(disappear, 'stroke-blue-600')}>
               <circle cx="38" cy="37" r="14" />
@@ -197,7 +197,7 @@ export function Passkey() {
             <g transform={passkey.onPlane('top', [39, 32.5, 35])}>
               <circle
                 r="20"
-                className="fill-blue-50 stroke-blue-300 transition-colors duration-[280ms] group-data-[active=true]:fill-blue-100"
+                className="fill-blue-50 stroke-blue-300 transition-colors duration-280 group-data-[active=true]:fill-blue-100"
               />
               <path
                 d="M-9-11Q0-18 9-11M-14-3C-11-17 14-15 14-1V5M-13 2V6M-10 10Q-8 4-9-2A9 9 0 0 1 9-2Q9 6 7 11M-5 13Q-3 7-4-2A4 4 0 0 1 4-2Q5 5 2 14M0-2Q1 6-1 11"

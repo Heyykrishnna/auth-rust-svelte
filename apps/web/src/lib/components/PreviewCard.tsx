@@ -20,7 +20,7 @@ export function PreviewCard({ title, className, children, step }: PreviewCardPro
       data-step={step}
       {...events}
       className={clsx(
-        'group relative min-w-0 overflow-hidden rounded-3xl border p-5 transition-colors duration-[280ms] data-[active=true]:border-blue-300 sm:p-7',
+        'group relative min-w-0 overflow-hidden rounded-3xl border p-5 transition-colors duration-280 data-[active=true]:border-blue-300 sm:p-7',
         className
       )}
     >

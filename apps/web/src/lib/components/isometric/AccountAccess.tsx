@@ -47,7 +47,7 @@ export function Authenticator() {
                 rx="3"
                 width="22"
                 height="19"
-                className="fill-blue-50 stroke-none transition-colors duration-[280ms] group-data-[active=true]:fill-blue-100"
+                className="fill-blue-50 stroke-none transition-colors duration-280 group-data-[active=true]:fill-blue-100"
               />
               <text
                 x="12.5"

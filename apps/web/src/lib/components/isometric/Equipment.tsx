@@ -33,7 +33,7 @@ function Solid({ box, children, lit = false }: { box: Box; children?: ReactNode;
   return (
     <g
       className={clsx(
-        'stroke-(--iso-edge) transition-colors duration-[280ms] [&>path]:transition-colors [&>path]:duration-[280ms]',
+        'stroke-(--iso-edge) transition-colors duration-280 [&>path]:transition-colors [&>path]:duration-280',
         lit && 'group-data-[active=true]:stroke-(--iso-accent)'
       )}
     >
@@ -59,11 +59,11 @@ function move(x: number, y: number, z: number): CSSProperties & { '--travel': st
 }
 
 const travel =
-  'motion-safe:transform-(--travel) motion-safe:transition-[transform,opacity] motion-safe:duration-[420ms] motion-safe:ease-out motion-safe:group-data-[active=true]:transform-none';
+  'motion-safe:transform-(--travel) motion-safe:transition-[transform,opacity] motion-safe:duration-420 motion-safe:ease-out motion-safe:group-data-[active=true]:transform-none';
 const light =
-  'fill-blue-300 stroke-none transition-colors duration-[280ms] group-data-[active=true]:fill-(--iso-accent)';
+  'fill-blue-300 stroke-none transition-colors duration-280 group-data-[active=true]:fill-(--iso-accent)';
 const reveal =
-  'opacity-0 transition-opacity duration-[280ms] group-data-[active=true]:opacity-100 motion-safe:group-data-[active=true]:delay-200';
+  'opacity-0 transition-opacity duration-280 group-data-[active=true]:opacity-100 motion-safe:group-data-[active=true]:delay-200';
 
 function Terminal() {
   return (
@@ -192,7 +192,7 @@ function Signer() {
       ))}
       <g
         style={move(0, 0, 15)}
-        className={clsx(travel, 'motion-safe:group-data-[active=true]:delay-[250ms]')}
+        className={clsx(travel, 'motion-safe:group-data-[active=true]:delay-250')}
       >
         <Solid box={{ x: 59, y: 47, z: 50, w: 42, d: 42, h: 6 }} lit>
           <path d={quad(64, 52, 32, 32, 56)} className="stroke-(--iso-etch)" />
@@ -264,7 +264,7 @@ function Relay() {
               }
               className={clsx(
                 reveal,
-                'stroke-(--iso-accent) motion-safe:group-data-[active=true]:delay-[560ms]'
+                'stroke-(--iso-accent) motion-safe:group-data-[active=true]:delay-560'
               )}
             />
           </g>
@@ -314,8 +314,8 @@ function DottedLabel({ text }: { text: string }) {
             travel,
             'opacity-0 group-data-[active=true]:opacity-100 motion-reduce:opacity-100',
             i % 2 === 0
-              ? 'motion-safe:group-data-[active=true]:delay-[250ms]'
-              : 'motion-safe:group-data-[active=true]:delay-[420ms]'
+              ? 'motion-safe:group-data-[active=true]:delay-250'
+              : 'motion-safe:group-data-[active=true]:delay-420'
           )}
         />
       ))}
@@ -348,7 +348,7 @@ export function Equipment({ protocol }: { protocol: keyof typeof drawings }) {
       viewBox={`0 0 ${frame.width} ${frame.height}`}
       width={frame.width}
       height={frame.height}
-      className="h-auto w-full bg-slate-50 transition-colors duration-[280ms] [--iso-accent:#0070f3] [--iso-edge:color-mix(in_srgb,var(--iso-ink)_46%,var(--iso-surface))] [--iso-etch:color-mix(in_srgb,var(--iso-ink)_23%,var(--iso-surface))] [--iso-ink:var(--color-slate-950)] [--iso-left:color-mix(in_srgb,var(--iso-ink)_4%,var(--iso-surface))] [--iso-right:color-mix(in_srgb,var(--iso-ink)_10%,var(--iso-surface))] [--iso-surface:var(--color-white)] group-data-[active=true]:bg-blue-50/70"
+      className="h-auto w-full bg-slate-50 transition-colors duration-280 [--iso-accent:#0070f3] [--iso-edge:color-mix(in_srgb,var(--iso-ink)_46%,var(--iso-surface))] [--iso-etch:color-mix(in_srgb,var(--iso-ink)_23%,var(--iso-surface))] [--iso-ink:var(--color-slate-950)] [--iso-left:color-mix(in_srgb,var(--iso-ink)_4%,var(--iso-surface))] [--iso-right:color-mix(in_srgb,var(--iso-ink)_10%,var(--iso-surface))] [--iso-surface:var(--color-white)] group-data-[active=true]:bg-blue-50/70"
       fill="none"
       strokeWidth="1.15"
       strokeLinejoin="round"
@@ -364,7 +364,7 @@ export function Equipment({ protocol }: { protocol: keyof typeof drawings }) {
       </g>
       <path
         d={traces}
-        className="stroke-slate-200 transition-colors duration-[280ms] group-data-[active=true]:stroke-blue-200"
+        className="stroke-slate-200 transition-colors duration-280 group-data-[active=true]:stroke-blue-200"
       />
       <path d={quad(30, 30, 101, 84)} className="fill-slate-200/60" />
       <Drawing />

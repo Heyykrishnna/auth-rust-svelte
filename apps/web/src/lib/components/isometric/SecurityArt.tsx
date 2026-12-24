@@ -78,7 +78,7 @@ export function Motion({
   return (
     <g
       style={style}
-      className="motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-out motion-safe:group-data-[active=true]:transform-(--offset) motion-safe:group-data-[active=true]:delay-(--wait)"
+      className="motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-out motion-safe:group-data-[active=true]:transform-(--offset) motion-safe:group-data-[active=true]:delay-(--wait)"
     >
       {children}
     </g>
@@ -96,7 +96,7 @@ export function Ground({ drawing, box }: { drawing: Drawing; box: Box }) {
         height={d + 14}
         rx="7"
         strokeDasharray="2 4"
-        className="stroke-slate-300 transition-colors duration-[280ms] group-data-[active=true]:stroke-blue-300"
+        className="stroke-slate-300 transition-colors duration-280 group-data-[active=true]:stroke-blue-300"
       />
       <rect
         x="-1"
@@ -104,17 +104,17 @@ export function Ground({ drawing, box }: { drawing: Drawing; box: Box }) {
         width={w + 3}
         height={d + 3}
         rx="4"
-        className="fill-slate-200 stroke-none transition-colors duration-[280ms] group-data-[active=true]:fill-blue-100"
+        className="fill-slate-200 stroke-none transition-colors duration-280 group-data-[active=true]:fill-blue-100"
       />
     </g>
   );
 }
 
 export const appear =
-  'opacity-0 transition-opacity duration-[260ms] group-data-[active=true]:opacity-100 motion-safe:group-data-[active=true]:delay-200';
+  'opacity-0 transition-opacity duration-260 group-data-[active=true]:opacity-100 motion-safe:group-data-[active=true]:delay-200';
 export const disappear = 'transition-opacity duration-200 group-data-[active=true]:opacity-0';
 export const signal =
-  'fill-blue-100 stroke-blue-400 transition-colors duration-[280ms] group-data-[active=true]:fill-blue-500 group-data-[active=true]:stroke-blue-600';
+  'fill-blue-100 stroke-blue-400 transition-colors duration-280 group-data-[active=true]:fill-blue-500 group-data-[active=true]:stroke-blue-600';
 
 export function Status({ before, after }: { before: string; after: string }) {
   return (
