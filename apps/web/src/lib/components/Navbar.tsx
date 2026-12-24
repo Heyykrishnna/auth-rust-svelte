@@ -56,7 +56,7 @@ export function Navbar({ initialUser }: { initialUser?: AuthUser | null }) {
         </Link>
 
         <nav
-          className="order-last flex w-full flex-wrap items-center justify-center gap-1 md:order-none md:w-auto"
+          className="order-last flex w-full flex-wrap items-center justify-center gap-1 md:order-0 md:w-auto"
           aria-label="Main Navigation"
         >
           {authenticated ? (

@@ -235,7 +235,7 @@ export function Dropdown<Value extends string>({
           id={id}
           role="listbox"
           aria-label={label}
-          className="absolute start-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-xl border border-brand-border bg-brand-surface-card p-1 text-brand-text-primary shadow-[0_8px_24px_-6px_rgb(16_24_40/0.16),0_2px_5px_rgb(16_24_40/0.05)] peer-focus-visible:transition-none [&[popover]]:fixed [&[popover]]:inset-auto [&[popover]]:m-0 [&[popover]]:min-w-0"
+          className="absolute inset-s-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-xl border border-brand-border bg-brand-surface-card p-1 text-brand-text-primary shadow-[0_8px_24px_-6px_rgb(16_24_40/0.16),0_2px_5px_rgb(16_24_40/0.05)] peer-focus-visible:transition-none [[popover]]:fixed [[popover]]:inset-auto [[popover]]:m-0 [[popover]]:min-w-0"
         >
           {options.map((option, index) => (
             <button
