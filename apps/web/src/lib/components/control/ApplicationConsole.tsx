@@ -214,7 +214,7 @@ export function ApplicationConsole({
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[90vw] flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface-card px-4 py-5 transition-[translate,visibility] duration-[280ms] ease-disclosure motion-reduce:transition-none min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[90vw] flex-col gap-5 overflow-y-auto overscroll-contain border-r border-brand-border bg-brand-surface-card px-4 py-5 transition-[translate,visibility] duration-280 ease-disclosure motion-reduce:transition-none min-[961px]:sticky min-[961px]:top-0 min-[961px]:z-30 min-[961px]:h-dvh min-[961px]:w-auto min-[961px]:translate-x-0 ${
           mobileSidebarOpen
             ? 'visible translate-x-0 shadow-2xl'
             : '-translate-x-full max-[961px]:invisible'

@@ -37,7 +37,7 @@ export function SidebarNav({ active, label, children, className }: SidebarNavPro
       <span
         ref={marker}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 -z-10 rounded-[10px] bg-brand-lime-soft shadow-[inset_0_0_0_1px_rgb(48_93_237/0.09),0_1px_2px_rgb(16_24_40/0.04)] group-has-focus-visible/nav:transition-none motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-disclosure"
+        className="pointer-events-none absolute top-0 left-0 -z-10 rounded-[10px] bg-brand-lime-soft shadow-[inset_0_0_0_1px_rgb(48_93_237/0.09),0_1px_2px_rgb(16_24_40/0.04)] group-has-focus-visible/nav:transition-none motion-safe:transition-transform motion-safe:duration-280 motion-safe:ease-disclosure"
       />
       {children}
     </nav>
