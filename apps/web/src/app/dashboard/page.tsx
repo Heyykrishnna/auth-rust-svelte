@@ -233,7 +233,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-5">
           <Card title="Frontend Architecture" subtitle="Clean architectural boundaries">
             <div className="flex flex-col items-center gap-3 rounded-xl border border-white/5 bg-black/30 p-5">
-              <div className="flex w-full items-center gap-3 rounded-lg border border-white/5 bg-white/[0.03] p-3">
+              <div className="flex w-full items-center gap-3 rounded-lg border border-white/5 bg-white/3 p-3">
                 <div className="rounded bg-white/10 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white uppercase">
                   Frontend
                 </div>
@@ -256,11 +256,11 @@ export default function DashboardPage() {
                 ↓ Internal Isolated Backing Services
               </div>
               <div className="flex w-full gap-3">
-                <div className="flex flex-1 items-center gap-2 rounded-md border border-white/5 bg-white/[0.02] p-2.5 text-xs text-brand-text-secondary">
+                <div className="flex flex-1 items-center gap-2 rounded-md border border-white/5 bg-white/2 p-2.5 text-xs text-brand-text-secondary">
                   <span className="font-mono font-bold text-brand-lime">PG</span>
                   <span>PostgreSQL (Persistence)</span>
                 </div>
-                <div className="flex flex-1 items-center gap-2 rounded-md border border-white/5 bg-white/[0.02] p-2.5 text-xs text-brand-text-secondary">
+                <div className="flex flex-1 items-center gap-2 rounded-md border border-white/5 bg-white/2 p-2.5 text-xs text-brand-text-secondary">
                   <span className="font-mono font-bold text-brand-lime">RD</span>
                   <span>Redis (Session Store &amp; Cache)</span>
                 </div>

@@ -136,7 +136,7 @@ function WorkspaceSession({ children }: { children: ReactNode }) {
                 </div>
               )}
 
-              <div className="flex flex-col gap-1.5 rounded-lg border border-[#4b3d18] bg-[#0b0c0e] p-3.5">
+              <div className="flex flex-col gap-1.5 rounded-lg border border-brand-warning-border bg-[#0b0c0e] p-3.5">
                 <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                   Secret Value (Shown Once)
                 </span>

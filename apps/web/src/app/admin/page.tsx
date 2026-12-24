@@ -215,9 +215,7 @@ export default function AdminPage() {
                     <tr
                       key={user.id}
                       className={`transition-colors ${
-                        user.id === authState.user?.id
-                          ? 'bg-brand-lime/[0.04]'
-                          : 'hover:bg-white/[0.02]'
+                        user.id === authState.user?.id ? 'bg-brand-lime/4' : 'hover:bg-white/2'
                       }`}
                     >
                       <td className="border-b border-white/5 px-4 py-3.5 align-middle text-sm">

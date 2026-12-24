@@ -102,7 +102,7 @@ export function LoginHistory() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {history.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-white/[0.02]">
+                <tr key={item.id} className="transition-colors hover:bg-white/2">
                   <td className="px-3 py-3 font-semibold whitespace-nowrap text-brand-text-primary">
                     <div className="flex items-center gap-2">
                       <span>{formatEvent(item.event)}</span>
