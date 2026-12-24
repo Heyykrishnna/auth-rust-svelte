@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TransitionEvent
+} from 'react';
 import { controlSurface } from './controlStyles';
 
 interface DropdownOption<Value extends string> {
@@ -35,16 +43,34 @@ export function Dropdown<Value extends string>({
   const lastKeyAtRef = useRef(0);
 
   const [open, setOpen] = useState(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [active, setActive] = useState(-1);
 
   const selection = options.findIndex((option) => option.value === value);
   const unavailable = disabled || options.length === 0;
   const isOpen = open && !unavailable;
 
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    setClosing(!isOpen);
+  }
+
+  const visible = isOpen || closing;
+
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const list = listRef.current;
-    if (!isOpen || !trigger || !list || !list.showPopover) return;
+    if (!trigger || !list) return;
+
+    if (!isOpen) {
+      if (typeof list.matches === 'function' && list.matches(':popover-open')) {
+        list.hidePopover?.();
+      }
+      return;
+    }
+
+    if (!list.showPopover) return;
 
     const place = () => {
       const rect = trigger.getBoundingClientRect();
@@ -80,9 +106,23 @@ export function Dropdown<Value extends string>({
       window.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('resize', place);
       window.removeEventListener('scroll', reposition, true);
-      if (list.matches(':popover-open')) list.hidePopover();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setClosing(false), reduced ? 0 : 220);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+
+  function handleTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget && !isOpen && event.propertyName === 'transform') {
+      setClosing(false);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -229,13 +269,17 @@ export function Dropdown<Value extends string>({
         </svg>
       </button>
 
-      {isOpen ? (
+      {visible ? (
         <div
           ref={listRef}
           id={id}
           role="listbox"
           aria-label={label}
-          className="absolute inset-s-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-xl border border-brand-border bg-brand-surface-card p-1 text-brand-text-primary shadow-[0_8px_24px_-6px_rgb(16_24_40/0.16),0_2px_5px_rgb(16_24_40/0.05)] peer-focus-visible:transition-none [[popover]]:fixed [[popover]]:inset-auto [[popover]]:m-0 [[popover]]:min-w-0"
+          aria-hidden={!isOpen}
+          inert={!isOpen}
+          data-open={isOpen ? 'true' : 'false'}
+          onTransitionEnd={handleTransitionEnd}
+          className="absolute inset-s-0 top-full z-50 mt-1 max-h-60 w-full min-w-40 overflow-y-auto overscroll-contain rounded-xl border border-brand-border bg-brand-surface-card p-1 text-brand-text-primary shadow-[0_8px_24px_-6px_rgb(16_24_40/0.16),0_2px_5px_rgb(16_24_40/0.05)] peer-focus-visible:transition-none data-[open=false]:pointer-events-none motion-reduce:transition-none [[popover]]:fixed [[popover]]:inset-auto [[popover]]:m-0 [[popover]]:min-w-0"
         >
           {options.map((option, index) => (
             <button
