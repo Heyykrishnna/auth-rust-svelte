@@ -20,6 +20,7 @@ interface ModalProps {
   cancelText?: string;
   variant?: 'danger' | 'primary' | 'success';
   loading?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -33,6 +34,7 @@ export function Modal({
   cancelText = 'Cancel',
   variant = 'primary',
   loading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children
@@ -99,7 +101,7 @@ export function Modal({
       !open &&
       closing &&
       event.target === dialogRef.current &&
-      event.propertyName === 'opacity'
+      event.propertyName === 'transform'
     ) {
       setClosing(false);
     }
@@ -164,7 +166,12 @@ export function Modal({
             <Button variant="secondary" onClick={onCancel} disabled={loading}>
               {cancelText}
             </Button>
-            <Button variant={variant} onClick={onConfirm} disabled={loading} loading={loading}>
+            <Button
+              variant={variant}
+              onClick={onConfirm}
+              disabled={loading || confirmDisabled}
+              loading={loading}
+            >
               {confirmText}
             </Button>
           </div>
