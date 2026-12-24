@@ -104,47 +104,47 @@ export function PreviewFlows({ name, active }: { name: keyof typeof examples; ac
   const current = playback.step + 1;
   return (
     <div className="flex flex-1 flex-col">
-      {name === 'environment' && (
-        <div className="relative isolate mb-3 grid grid-cols-2 rounded-xl bg-zinc-100 p-1">
-          <span
-            aria-hidden="true"
-            className={clsx(
-              'absolute inset-y-1 left-1 -z-10 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out',
-              production && 'translate-x-full'
-            )}
-          />
-          {['Development', 'Production'].map((label, i) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={production === (i === 1)}
-              className="min-h-11 cursor-pointer rounded-lg text-[11px] font-medium text-zinc-600 focus-visible:outline-blue-600 aria-pressed:text-zinc-950"
-              onClick={() => {
-                setProduction(i === 1);
-                playback.start();
-              }}
-            >
-              {label}
-            </button>
+      <div className="flex flex-1 flex-col justify-between gap-3 px-4 pb-4 sm:px-6">
+        {name === 'environment' && (
+          <div className="relative isolate grid grid-cols-2 rounded-xl border border-zinc-200/70 bg-zinc-100 p-1">
+            <span
+              aria-hidden="true"
+              className={clsx(
+                'pointer-events-none absolute inset-y-1 left-1 -z-10 w-[calc(50%-4px)] rounded-lg bg-white shadow-xs ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-modal-enter',
+                production && 'translate-x-full'
+              )}
+            />
+            {['Development', 'Production'].map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={production === (i === 1)}
+                className="min-h-9.5 cursor-pointer rounded-lg text-xs font-medium text-zinc-600 transition-colors duration-150 hover:text-zinc-950 focus-visible:outline-blue-600 aria-pressed:text-zinc-950"
+                onClick={() => {
+                  setProduction(i === 1);
+                  playback.start();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <Flow
+          step={current}
+          production={production}
+          running={active && playback.running && current === 1}
+          advance={() => (current === 0 ? playback.start() : playback.seek(current))}
+        />
+        <Steps playback={playback} />
+        <div className="grid min-h-14 items-start" aria-live="polite" aria-atomic="true">
+          {stages.map(([title, detail], n) => (
+            <Frame key={title} visible={n === current}>
+              <p className="text-sm font-semibold text-zinc-950">{title}</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-600">{detail}</p>
+            </Frame>
           ))}
         </div>
-      )}
-      <Flow
-        step={current}
-        production={production}
-        running={active && playback.running && current === 1}
-        advance={() => (current === 0 ? playback.start() : playback.seek(current))}
-      />
-      <div className="mt-4">
-        <Steps playback={playback} />
-      </div>
-      <div className="mt-3 grid" aria-live="polite" aria-atomic="true">
-        {stages.map(([title, detail], n) => (
-          <Frame key={title} visible={n === current}>
-            <p className="text-sm font-semibold text-zinc-950">{title}</p>
-            <p className="mt-1 text-xs leading-5 text-zinc-600">{detail}</p>
-          </Frame>
-        ))}
       </div>
       <Timeline playback={playback} label={action} />
     </div>
