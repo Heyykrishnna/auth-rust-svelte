@@ -99,3 +99,34 @@ it('lets a visitor retry a failed webhook inside the preview', () => {
   );
   expect(preview.getByRole('button', { name: 'Replay' })).toBeEnabled();
 });
+
+it('synchronizes the capability jump rail with direct card selection', () => {
+  render(<CapabilitySection />);
+  const rail = within(screen.getByRole('group', { name: 'All capabilities' }));
+  const initial = rail.getByRole('button', { name: 'Jump to OIDC & Social SSO' });
+  expect(initial).toHaveAttribute('aria-current', 'step');
+
+  const keysJump = rail.getByRole('button', { name: 'Jump to ES256 Signing & JWKS' });
+  fireEvent.click(keysJump);
+  expect(keysJump).toHaveAttribute('aria-current', 'step');
+  expect(initial).not.toHaveAttribute('aria-current');
+  expect(
+    screen.getByRole('heading', { name: 'ES256 Signing & JWKS' }).closest('article')
+  ).toHaveAttribute('data-active', 'true');
+});
+
+it('cycles infinitely forward and backward around all six capabilities', () => {
+  render(<CapabilitySection />);
+  const next = screen.getByRole('button', { name: 'Next capability' });
+  const prev = screen.getByRole('button', { name: 'Previous capability' });
+
+  for (let i = 0; i < 8; i++) fireEvent.click(next);
+  expect(
+    screen.getByRole('heading', { name: 'Rust Identity Core' }).closest('article')
+  ).toHaveAttribute('data-active', 'true');
+
+  for (let i = 0; i < 8; i++) fireEvent.click(prev);
+  expect(
+    screen.getByRole('heading', { name: 'OIDC & Social SSO' }).closest('article')
+  ).toHaveAttribute('data-active', 'true');
+});
