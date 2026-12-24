@@ -183,20 +183,20 @@
 dialog {
   transform-origin: center center;
   transition:
-    opacity 200ms var(--ease-out),
-    transform 220ms var(--ease-drawer),
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
+    opacity 180ms var(--ease-out),
+    transform 210ms var(--ease-drawer),
+    display 210ms allow-discrete,
+    overlay 210ms allow-discrete;
   opacity: 0;
   transform: var(--dialog-enter, translateY(8px) scale(0.96));
 }
 
 dialog[open] {
   transition:
-    opacity 240ms var(--ease-out),
-    transform 320ms var(--ease-modal-enter),
-    display 320ms allow-discrete,
-    overlay 320ms allow-discrete;
+    opacity 220ms var(--ease-out),
+    transform 300ms var(--ease-modal-enter),
+    display 300ms allow-discrete,
+    overlay 300ms allow-discrete;
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -210,15 +210,15 @@ dialog[open] {
 
 dialog::backdrop {
   transition:
-    opacity 200ms var(--ease-out),
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
+    opacity 180ms var(--ease-out),
+    display 210ms allow-discrete,
+    overlay 210ms allow-discrete;
   opacity: 0;
 }
 
 dialog[open]::backdrop {
   transition:
-    opacity 240ms var(--ease-out),
+    opacity 220ms var(--ease-out),
     display 240ms allow-discrete,
     overlay 240ms allow-discrete;
   opacity: 1;
@@ -252,15 +252,20 @@ dialog[open]::backdrop {
 [popover] {
   transform-origin: var(--transform-origin, top left);
   transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    transform 200ms var(--ease-drawer),
     display 200ms allow-discrete,
     overlay 200ms allow-discrete;
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  transform: translateY(-6px) scale(0.96);
 }
 
 [popover]:popover-open {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 260ms var(--ease-modal-enter),
+    display 260ms allow-discrete,
+    overlay 260ms allow-discrete;
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -268,7 +273,18 @@ dialog[open]::backdrop {
 @starting-style {
   [popover]:popover-open {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: translateY(-6px) scale(0.95);
+  }
+}
+
+@keyframes control-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
