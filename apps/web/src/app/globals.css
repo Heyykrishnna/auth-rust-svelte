@@ -660,6 +660,32 @@ dialog[open]::backdrop {
   }
 }
 
+@keyframes capability-step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes capability-pulse-travel {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(360%);
+    opacity: 0;
+  }
+}
+
 @media (max-width: 40rem) {
   input:not([type='checkbox'], [type='radio']),
   select,
