@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+'use client';
+
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import type {
   ApplicationEnvironmentDto,
   ApplicationWithEnvironmentsDto,
@@ -38,6 +40,8 @@ export interface ControlStoreSnapshot {
   revealedSecret: OneTimeSecretReveal | null;
 }
 
+const CONTROL_AUTH_CHANNEL = 'signet:control-auth';
+
 function buildSnapshot(state: ControlPlaneState): ControlStoreSnapshot {
   return {
     developer: state.developer,
@@ -55,6 +59,7 @@ function buildSnapshot(state: ControlPlaneState): ControlStoreSnapshot {
 }
 
 let _state: ControlPlaneState = createInitialControlState();
+let _initialized = false;
 let _snapshot = buildSnapshot(_state);
 const SERVER_SNAPSHOT = buildSnapshot(createInitialControlState());
 const listeners = new Set<() => void>();
@@ -66,6 +71,19 @@ function updateState(next: ControlPlaneState) {
     listener();
   }
 }
+
+function broadcastControlAuth(developer: DeveloperProfile | null): void {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+  try {
+    const channel = new BroadcastChannel(CONTROL_AUTH_CHANNEL);
+    channel.postMessage({ authenticated: developer !== null, developer });
+    channel.close();
+  } catch {
+    return;
+  }
+}
+
+export const InitialDeveloperContext = createContext<DeveloperProfile | null>(null);
 
 export const controlStore = {
   get developer() {
@@ -114,8 +132,54 @@ export function useControlStore(): ControlStoreSnapshot {
   );
 }
 
+export function useResolvedDeveloper(): DeveloperProfile | null {
+  const initialDeveloper = useContext(InitialDeveloperContext);
+  const store = useControlStore();
+  if (_initialized) {
+    return store.developer;
+  }
+  return initialDeveloper;
+}
+
+export function syncServerDeveloper(developer: DeveloperProfile | null | undefined): void {
+  if (developer !== undefined) {
+    _initialized = true;
+    updateState(applyDeveloper(_state, developer));
+  }
+}
+
+export function subscribeControlAuthChannel(
+  onUpdate: (developer: DeveloperProfile | null) => void
+): () => void {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') {
+    return () => {};
+  }
+  let channel: BroadcastChannel | null = null;
+  try {
+    channel = new BroadcastChannel(CONTROL_AUTH_CHANNEL);
+    channel.onmessage = (event: MessageEvent<{ developer?: DeveloperProfile | null }>) => {
+      const next = event.data?.developer ?? null;
+      _initialized = true;
+      updateState(applyDeveloper(_state, next));
+      onUpdate(next);
+    };
+  } catch {
+    return () => {};
+  }
+  return () => {
+    channel?.close();
+  };
+}
+
 export function setDeveloper(developer: DeveloperProfile | null): void {
+  _initialized = true;
   updateState(applyDeveloper(_state, developer));
+  broadcastControlAuth(developer);
+}
+
+export function resetControlStore(): void {
+  _initialized = false;
+  updateState(createInitialControlState());
 }
 
 export function setWorkspaces(workspaces: WorkspaceSummary[]): void {
