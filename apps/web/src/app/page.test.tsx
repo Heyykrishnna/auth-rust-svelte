@@ -223,4 +223,34 @@ describe('Landing page', () => {
     expect(screen.getAllByText('/v1/client').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('/v1/backend').length).toBeGreaterThanOrEqual(1);
   });
+
+  it('replaces sign-up and sign-in landing CTAs with control plane links when signed in', async () => {
+    const { InitialDeveloperContext } = await import('$lib/stores/control');
+    render(
+      <InitialDeveloperContext.Provider
+        value={{
+          id: 'dev-1',
+          email: 'ada@signet.dev',
+          display_name: 'Ada Lovelace',
+          email_verified: true,
+          status: 'active',
+          created_at: '2026-01-01T00:00:00Z'
+        }}
+      >
+        <HomePage />
+      </InitialDeveloperContext.Provider>
+    );
+
+    expect(screen.queryByRole('link', { name: /Start Building/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sign In' })).toBeNull();
+    const controlLinks = screen.getAllByRole('link', { name: /Open Control Plane/i });
+    expect(controlLinks).toHaveLength(2);
+    for (const link of controlLinks) {
+      expect(link).toHaveAttribute('href', '/control');
+    }
+    expect(screen.getByRole('link', { name: 'Account Security' })).toHaveAttribute(
+      'href',
+      '/control?view=security'
+    );
+  });
 });
