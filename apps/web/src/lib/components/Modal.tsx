@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type SyntheticEvent,
+  type TransitionEvent
+} from 'react';
 import { iconButton } from './controlStyles';
 import { Button } from './Button';
 
@@ -30,6 +38,15 @@ export function Modal({
   children
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [closing, setClosing] = useState(false);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setClosing(!open);
+  }
+
+  const visible = open || closing;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,7 +60,10 @@ export function Modal({
           dialog.setAttribute('open', '');
         }
       }
-    } else if (dialog.open || dialog.hasAttribute('open')) {
+      return;
+    }
+
+    if (dialog.open || dialog.hasAttribute('open')) {
       if (typeof dialog.close === 'function') {
         dialog.close();
       } else {
@@ -51,6 +71,15 @@ export function Modal({
       }
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setClosing(false), reduced ? 0 : 260);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
 
   function handleBackdropClick(e: MouseEvent<HTMLDialogElement>) {
     if (e.target === e.currentTarget && !loading) {
@@ -65,16 +94,29 @@ export function Modal({
     }
   }
 
+  function handleTransitionEnd(event: TransitionEvent<HTMLDialogElement>) {
+    if (
+      !open &&
+      closing &&
+      event.target === dialogRef.current &&
+      event.propertyName === 'opacity'
+    ) {
+      setClosing(false);
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto overscroll-contain rounded-2xl border-0 bg-transparent p-0 text-brand-text-primary shadow-[0_16px_64px_-12px_rgb(16_24_40/0.25),0_2px_8px_rgb(16_24_40/0.08)] backdrop:bg-slate-950/40"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto overscroll-contain rounded-2xl border-0 bg-transparent p-0 text-brand-text-primary shadow-[0_16px_64px_-12px_rgb(16_24_40/0.25),0_2px_8px_rgb(16_24_40/0.08)] backdrop:bg-slate-950/45 backdrop:backdrop-blur-[2px] motion-reduce:backdrop:backdrop-blur-none"
       aria-label={title}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
+      onTransitionEnd={handleTransitionEnd}
     >
-      {open ? (
+      {visible ? (
         <div
+          inert={!open}
           className={`w-full max-w-lg rounded-2xl border bg-brand-surface-card ${
             variant === 'danger' ? 'border-brand-danger-border' : 'border-brand-border'
           }`}
