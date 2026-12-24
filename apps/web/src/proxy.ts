@@ -1,13 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { resolveApiInternalUrl } from './lib/api/client';
-import type { AuthTokens, AuthUser } from './lib/api/types';
+import type { AuthTokens, AuthUser, DeveloperProfile } from './lib/api/types';
 import { evaluateRouteAccess } from './lib/auth/guards';
+import { isDeveloperGuestRoute, workspaceReturnTo } from './lib/control/navigation';
 
 const BACKEND_PREFIX_RE = /^\/(?:api|v1|oauth2|\.well-known)(?:\/|$)|^\/health$/;
 
 interface SessionResolution {
   user: AuthUser | null;
   refreshedTokens: AuthTokens | null;
+}
+
+interface DeveloperResolution {
+  developer: DeveloperProfile | null;
+  clearCookie: boolean;
 }
 
 async function resolveRequestSession(request: NextRequest): Promise<SessionResolution> {
@@ -71,6 +77,50 @@ async function resolveRequestSession(request: NextRequest): Promise<SessionResol
   return { user: null, refreshedTokens: null };
 }
 
+async function resolveDeveloperSession(request: NextRequest): Promise<DeveloperResolution> {
+  const { pathname } = request.nextUrl;
+  if (!isDeveloperGuestRoute(pathname)) {
+    return { developer: null, clearCookie: false };
+  }
+
+  const devToken = request.cookies.get('dev_session_token')?.value;
+  if (!devToken) {
+    return { developer: null, clearCookie: false };
+  }
+
+  const apiBase = resolveApiInternalUrl();
+  const cookieHeader = request.headers.get('cookie') || '';
+
+  try {
+    const res = await fetch(`${apiBase}/v1/control/auth/me`, {
+      headers: {
+        ...(cookieHeader ? { Cookie: cookieHeader } : {})
+      },
+      cache: 'no-store'
+    });
+
+    if (res.ok) {
+      return { developer: (await res.json()) as DeveloperProfile, clearCookie: false };
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      return { developer: null, clearCookie: true };
+    }
+  } catch {
+    return { developer: null, clearCookie: false };
+  }
+
+  return { developer: null, clearCookie: false };
+}
+
+function isCookieSecure(request: NextRequest): boolean {
+  return (
+    process.env.COOKIE_SECURE === 'true' ||
+    process.env.NODE_ENV === 'production' ||
+    request.nextUrl.protocol === 'https:'
+  );
+}
+
 function applyRefreshedCookies(
   response: NextResponse,
   tokens: AuthTokens | null,
@@ -78,16 +128,13 @@ function applyRefreshedCookies(
 ) {
   if (!tokens?.access_token) return;
 
-  const isSecure =
-    process.env.COOKIE_SECURE === 'true' ||
-    process.env.NODE_ENV === 'production' ||
-    request.nextUrl.protocol === 'https:';
+  const secure = isCookieSecure(request);
 
   response.cookies.set('session_token', tokens.access_token, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
-    secure: isSecure,
+    secure,
     maxAge: tokens.expires_in || 900
   });
 
@@ -96,10 +143,20 @@ function applyRefreshedCookies(
       path: '/',
       httpOnly: true,
       sameSite: 'lax',
-      secure: isSecure,
+      secure,
       maxAge: 604800
     });
   }
+}
+
+function clearStaleDevCookie(response: NextResponse, request: NextRequest) {
+  response.cookies.set('dev_session_token', '', {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isCookieSecure(request),
+    maxAge: 0
+  });
 }
 
 function buildCsp(nonce: string, pathname: string): string {
@@ -153,12 +210,24 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(target);
   }
 
-  const { user, refreshedTokens } = await resolveRequestSession(request);
+  const [{ user, refreshedTokens }, devResolution] = await Promise.all([
+    resolveRequestSession(request),
+    resolveDeveloperSession(request)
+  ]);
+
+  if (devResolution.developer) {
+    const destination = workspaceReturnTo(request.nextUrl.searchParams.get('returnTo'));
+    const redirectResponse = NextResponse.redirect(new URL(destination, request.url), 303);
+    applyRefreshedCookies(redirectResponse, refreshedTokens, request);
+    return redirectResponse;
+  }
+
   const guard = evaluateRouteAccess(user, pathname);
 
   if (!guard.allowed && guard.redirectUrl) {
     const redirectResponse = NextResponse.redirect(new URL(guard.redirectUrl, request.url), 303);
     applyRefreshedCookies(redirectResponse, refreshedTokens, request);
+    if (devResolution.clearCookie) clearStaleDevCookie(redirectResponse, request);
     return redirectResponse;
   }
 
@@ -180,6 +249,7 @@ export async function proxy(request: NextRequest) {
   });
 
   applyRefreshedCookies(response, refreshedTokens, request);
+  if (devResolution.clearCookie) clearStaleDevCookie(response, request);
   applySecurityHeaders(response, request, csp);
 
   return response;
@@ -188,7 +258,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|brand/|favicon\\.svg|robots\\.txt).*)',
+      source: '/((?!_next/static|_next/image|brand/|images/|favicon\\.svg|robots\\.txt).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' }
