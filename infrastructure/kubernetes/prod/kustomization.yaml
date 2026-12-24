@@ -7,10 +7,10 @@ resources:
 images:
 - name: auth-api
   newName: ghcr.io/heyykrishnna/auth-api
-  newTag: sha-b5ed9ecb54b514ef7b3389ce33424be5a1282eac
+  newTag: sha-6874681bb51276ef9b98b4196e3d5409575ec758
 - name: frontend
   newName: ghcr.io/heyykrishnna/web
-  newTag: sha-b5ed9ecb54b514ef7b3389ce33424be5a1282eac
+  newTag: sha-6874681bb51276ef9b98b4196e3d5409575ec758
 
 
 
