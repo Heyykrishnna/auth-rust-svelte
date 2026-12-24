@@ -222,17 +222,17 @@ function ControlPageContent() {
         />
       )}
 
-      {(create === 'workspace' ||
-        (create === 'application' && workspace && canMutateEnvironment(workspace.role))) && (
-        <div>
-          <CreateWorkspaceResource
-            workspaceId={create === 'application' ? workspaceId : undefined}
-            onApplicationCreated={handleApplicationCreated}
-            onWorkspaceCreated={handleWorkspaceCreated}
-            onClose={() => setCreate(null)}
-          />
-        </div>
-      )}
+      <CreateWorkspaceResource
+        open={
+          create === 'workspace' ||
+          Boolean(create === 'application' && workspace && canMutateEnvironment(workspace.role))
+        }
+        kind={create === 'workspace' ? 'workspace' : 'application'}
+        workspaceId={workspaceId}
+        onApplicationCreated={handleApplicationCreated}
+        onWorkspaceCreated={handleWorkspaceCreated}
+        onClose={() => setCreate(null)}
+      />
     </>
   );
 }
