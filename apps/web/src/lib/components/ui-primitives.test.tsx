@@ -247,6 +247,27 @@ describe('Core UI components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+
+    vi.useFakeTimers();
+    try {
+      rerender(
+        <Modal
+          open={false}
+          title="Delete App"
+          description="Irreversible action"
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+        >
+          <div>Confirm app deletion</div>
+        </Modal>
+      );
+
+      expect(screen.getByText('Delete App')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(260));
+      expect(screen.queryByText('Delete App')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('accepts pasted digits and exposes focus handle on OtpInput', () => {
