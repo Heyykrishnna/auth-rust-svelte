@@ -9,13 +9,38 @@ import { ApiError } from '$lib/api/client';
 import { OtpInput } from '$lib/components/OtpInput';
 import { controlApi } from '$lib/api/control';
 import { workspaceAuthHref, workspaceReturnTo } from '$lib/control/navigation';
+import {
+  setDeveloper,
+  subscribeControlAuthChannel,
+  useResolvedDeveloper
+} from '$lib/stores/control';
 
 function ControlLoginContent() {
+  const router = useRouter();
   const params = useSearchParams();
   const mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
-  return (
-    <WorkspaceForm key={mode} mode={mode} returnTo={workspaceReturnTo(params.get('returnTo'))} />
-  );
+  const returnTo = workspaceReturnTo(params.get('returnTo'));
+  const developer = useResolvedDeveloper();
+
+  useEffect(() => {
+    return subscribeControlAuthChannel(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (developer) {
+      router.replace(returnTo);
+    }
+  }, [developer, returnTo, router]);
+
+  if (developer) {
+    return (
+      <div className="grid min-h-80 place-items-center text-sm text-zinc-300" role="status">
+        Redirecting to your workspace…
+      </div>
+    );
+  }
+
+  return <WorkspaceForm key={mode} mode={mode} returnTo={returnTo} />;
 }
 
 function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo: string }) {
@@ -45,21 +70,21 @@ function WorkspaceForm({ mode, returnTo }: { mode: 'signin' | 'signup'; returnTo
     setErrorMessage('');
     setSubmitting(true);
     try {
-      if (mode === 'signup') {
-        await controlApi.signUp({
-          email: email.trim(),
-          password,
-          display_name: displayName.trim(),
-          workspace_name: workspaceName.trim() || undefined
-        });
-      } else {
-        await controlApi.signIn({
-          email: email.trim(),
-          password,
-          second_factor_code: factorRequired ? factorCode.trim() : undefined
-        });
-      }
+      const auth =
+        mode === 'signup'
+          ? await controlApi.signUp({
+              email: email.trim(),
+              password,
+              display_name: displayName.trim(),
+              workspace_name: workspaceName.trim() || undefined
+            })
+          : await controlApi.signIn({
+              email: email.trim(),
+              password,
+              second_factor_code: factorRequired ? factorCode.trim() : undefined
+            });
 
+      setDeveloper(auth.developer);
       addToast(mode === 'signup' ? 'Workspace created' : 'Signed in', 'success');
       router.replace(returnTo);
     } catch (err) {
