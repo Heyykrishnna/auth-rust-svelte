@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { OtpInput, type OtpInputHandle } from '$lib/components/OtpInput';
 import { AuthSplitShell } from '$lib/components/AuthSplitShell';
+import { PortalActiveSession } from '$lib/components/PortalActiveSession';
 import { portalApi, type PortalTransactionContext } from '$lib/api/portal';
 import { isGlobalEmailCollisionError, resolvePortalBrandTheme } from '$lib/portal/state';
 
@@ -24,6 +25,7 @@ function PortalSignUpContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const otpInputRef = useRef<OtpInputHandle | null>(null);
 
   const brand = txContext
@@ -118,9 +120,13 @@ function PortalSignUpContent() {
       brandName={brand.appName}
       logoUrl={brand.logoUrl}
       footerText="Central Identity Provider · OIDC + PKCE"
-      topActionLabel={txContext ? 'Sign in' : undefined}
+      topActionLabel={
+        txContext && !(txContext.active_user && !switchingAccount) ? 'Sign in' : undefined
+      }
       topActionHref={
-        txContext ? `/portal/login?tx=${encodeURIComponent(txContext.tx_id)}` : undefined
+        txContext && !(txContext.active_user && !switchingAccount)
+          ? `/portal/login?tx=${encodeURIComponent(txContext.tx_id)}`
+          : undefined
       }
     >
       {loading ? (
@@ -132,6 +138,13 @@ function PortalSignUpContent() {
             {errorMessage || 'Invalid registration link.'}
           </div>
         </>
+      ) : txContext.active_user && !switchingAccount ? (
+        <PortalActiveSession
+          txContext={txContext}
+          appName={brand.appName}
+          switchLabel="Create a different account"
+          onSwitched={() => setSwitchingAccount(true)}
+        />
       ) : (
         <>
           <h1 className="editorial-title">{step === 'form' ? 'Create Account' : 'Verify Email'}</h1>
