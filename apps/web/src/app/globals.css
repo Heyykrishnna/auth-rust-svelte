@@ -68,6 +68,33 @@
     1
   );
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-modal-enter: linear(
+    0,
+    0.0371,
+    0.1243,
+    0.2345,
+    0.3508,
+    0.4625,
+    0.5641,
+    0.6528,
+    0.728,
+    0.7902,
+    0.8407,
+    0.8808,
+    0.9123,
+    0.9366,
+    0.955,
+    0.9687,
+    0.9789,
+    0.9862,
+    0.9914,
+    0.995,
+    0.9974,
+    0.999,
+    1,
+    1.0006,
+    1
+  );
   --font-display: Georgia, 'Times New Roman', serif;
   --color-chart: #328cff;
   --font-heading: 'Manrope Variable', var(--font-sans);
@@ -154,16 +181,22 @@
 }
 
 dialog {
+  transform-origin: center center;
   transition:
-    opacity 250ms var(--ease-out),
-    transform 250ms var(--ease-out),
-    display 250ms allow-discrete,
-    overlay 250ms allow-discrete;
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-drawer),
+    display 220ms allow-discrete,
+    overlay 220ms allow-discrete;
   opacity: 0;
-  transform: var(--dialog-enter, translateY(8px) scale(0.97));
+  transform: var(--dialog-enter, translateY(8px) scale(0.96));
 }
 
 dialog[open] {
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 320ms var(--ease-modal-enter),
+    display 320ms allow-discrete,
+    overlay 320ms allow-discrete;
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -171,25 +204,48 @@ dialog[open] {
 @starting-style {
   dialog[open] {
     opacity: 0;
-    transform: var(--dialog-enter, translateY(8px) scale(0.97));
+    transform: var(--dialog-enter, translateY(10px) scale(0.95));
   }
 }
 
 dialog::backdrop {
   transition:
-    opacity 250ms var(--ease-out),
-    display 250ms allow-discrete,
-    overlay 250ms allow-discrete;
+    opacity 200ms var(--ease-out),
+    display 220ms allow-discrete,
+    overlay 220ms allow-discrete;
   opacity: 0;
 }
 
 dialog[open]::backdrop {
+  transition:
+    opacity 240ms var(--ease-out),
+    display 240ms allow-discrete,
+    overlay 240ms allow-discrete;
   opacity: 1;
 }
 
 @starting-style {
   dialog[open]::backdrop {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog[open] {
+    transform: none;
+    transition:
+      opacity 120ms ease-out,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+
+  dialog::backdrop,
+  dialog[open]::backdrop {
+    transition:
+      opacity 120ms ease-out,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
   }
 }
 
