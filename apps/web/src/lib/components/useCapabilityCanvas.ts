@@ -5,6 +5,9 @@ interface Point {
   y: number;
 }
 
+const PERIOD_X = 3;
+const PERIOD_Y = 2;
+
 const layout: Point[] = [
   { x: 0, y: 0 },
   { x: 0, y: -1 },
@@ -14,22 +17,41 @@ const layout: Point[] = [
   { x: -1, y: -0.2 }
 ];
 
+const partners = [1, 0, 3, 2, 5, 4] as const;
+
+export function wrapDelta(delta: number, period: number) {
+  return ((((delta + period / 2) % period) + period) % period) - period / 2;
+}
+
 function translate(offset: number) {
   return `calc(${offset * 100}% + ${offset * 16}px)`;
 }
 
 export function placement(slot: number, camera = layout[0]) {
-  const x = layout[slot].x - camera.x;
-  const y = layout[slot].y - camera.y;
-  const focus = Math.max(0, 1 - Math.hypot(x, y));
+  const x = wrapDelta(layout[slot].x - camera.x, PERIOD_X);
+  const y = wrapDelta(layout[slot].y - camera.y, PERIOD_Y);
+  const distance = Math.hypot(x, y);
+  const focus = Math.max(0, 1 - distance);
+  const scale = 0.935 + 0.065 * focus;
+  const edgeFadeX = Math.max(0, Math.min(1, (1.48 - Math.abs(x)) / 0.22));
   return {
-    transform: `translate3d(${translate(x)}, ${translate(y)}, 0)`,
-    opacity: 0.24 + 0.76 * focus * focus
+    transform: `translate3d(${translate(x)}, ${translate(y)}, 0) scale(${scale.toFixed(4)})`,
+    opacity: (0.22 + 0.78 * Math.pow(focus, 1.8)) * edgeFadeX
+  };
+}
+
+export function columnTopology(slot: number, camera = layout[0]) {
+  const dx = wrapDelta(layout[slot].x - camera.x, PERIOD_X);
+  const dy = wrapDelta(layout[slot].y - camera.y, PERIOD_Y);
+  const partnerDy = wrapDelta(layout[partners[slot]].y - camera.y, PERIOD_Y);
+  return {
+    ghost: partnerDy < dy ? ('below' as const) : ('above' as const),
+    flank: dx < -0.5 ? ('left' as const) : dx > 0.5 ? ('right' as const) : ('none' as const)
   };
 }
 
 export function verticalNeighbor(index: number) {
-  return index % 2 === 0 ? index + 1 : index - 1;
+  return partners[index] ?? (index % 2 === 0 ? index + 1 : index - 1);
 }
 
 interface Drag {
@@ -50,24 +72,38 @@ export function useCapabilityCanvas() {
   const frame = useRef(0);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
-  const curves = useRef(new Map<string, number>());
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   function paint(next: Point) {
     position.current = next;
     canvas.current?.querySelectorAll<HTMLElement>('[data-column]').forEach((column, i) => {
       Object.assign(column.style, placement(i, next));
+      const { ghost, flank } = columnTopology(i, next);
+      column.dataset.ghost = ghost;
+      column.dataset.flank = flank;
     });
   }
 
-  function select(next: number, instant = false, velocity = 0) {
+  function select(
+    next: number,
+    instant = false,
+    velocity = 0,
+    preferredAxis?: keyof Point,
+    preferredDir = 0
+  ) {
     cancelAnimationFrame(frame.current);
-    const slot = (next + layout.length) % layout.length;
+    const slot = ((next % layout.length) + layout.length) % layout.length;
     setIndex(slot);
     const start = position.current;
-    const target = layout[slot];
-    const dx = target.x - start.x,
-      dy = target.y - start.y;
+    let dx = wrapDelta(layout[slot].x - start.x, PERIOD_X);
+    let dy = wrapDelta(layout[slot].y - start.y, PERIOD_Y);
+    if (preferredAxis === 'x' && preferredDir !== 0 && Math.sign(dx) === -preferredDir) {
+      dx += preferredDir * PERIOD_X;
+    }
+    if (preferredAxis === 'y' && preferredDir !== 0 && Math.sign(dy) === -preferredDir) {
+      dy += preferredDir * PERIOD_Y;
+    }
+    const target = { x: start.x + dx, y: start.y + dy };
     const length = Math.hypot(dx, dy);
     if (
       instant ||
@@ -78,13 +114,11 @@ export function useCapabilityCanvas() {
       return;
     }
     const began = performance.now();
-    const speed = 10.5 / Math.max(1, Math.sqrt(length));
+    const speed = 9.4 / Math.max(1, Math.sqrt(length));
     const initial = Math.min(speed, Math.max(0, velocity / length));
-    const pair = [Math.min(index, slot), Math.max(index, slot)].join('-');
-    const curve =
-      curves.current.get(pair) ?? (Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.1);
-    curves.current.set(pair, curve);
-    const arc = Math.sign(slot - index) * curve * Math.min(1, length);
+    const direction = slot >= index ? 1 : -1;
+    const curve = ((index + slot) % 2 === 0 ? 1 : -1) * 0.07;
+    const arc = direction * curve * Math.min(1, length);
     function settle(now: number) {
       const t = Math.max(0, now - began) / 1000;
       const remaining = (1 + (speed - initial) * t) * Math.exp(-speed * t);
@@ -135,10 +169,7 @@ export function useCapabilityCanvas() {
     d.last = pointer;
     d.time = e.timeStamp;
     const offset = (d.start[axis] - pointer[axis]) / d.pitch[axis];
-    const value = d.origin[axis] + offset;
-    const edge =
-      axis === 'x' ? Math.max(-1, Math.min(1, value)) : Math.max(-1.2, Math.min(0.24, value));
-    paint({ ...d.origin, [axis]: edge + (value - edge) * 0.18 });
+    paint({ ...d.origin, [axis]: d.origin[axis] + offset });
   }
 
   function finish(e: PointerEvent<HTMLDivElement>) {
@@ -154,17 +185,23 @@ export function useCapabilityCanvas() {
       return;
     }
     const current = layout[index];
-    const direction = Math.sign(offset);
-    const destination = layout.findIndex((p) =>
-      axis === 'y'
-        ? p.x === current.x && Math.sign(p.y - current.y) === direction
-        : p.x === current.x + direction && Math.abs(p.y - current.y) < 0.5
+    const direction = Math.sign(offset || v);
+    if (axis === 'y') {
+      select(partners[index], false, (v * direction * 1000) / d.pitch.y, 'y', direction);
+      return;
+    }
+    const destination = layout.findIndex((p) => {
+      const relX = wrapDelta(p.x - current.x, PERIOD_X);
+      const relY = wrapDelta(p.y - current.y, PERIOD_Y);
+      return relX === direction && Math.abs(relY) < 0.5;
+    });
+    select(
+      destination < 0 ? index : destination,
+      false,
+      (v * direction * 1000) / d.pitch[axis],
+      'x',
+      direction
     );
-    const slot =
-      destination < 0 && axis === 'x'
-        ? layout.findIndex((p) => p.x === -direction && Math.abs(p.y - current.y) < 0.5)
-        : destination;
-    select(slot < 0 ? index : slot, false, (v * direction * 1000) / d.pitch[axis]);
   }
   return {
     index,
