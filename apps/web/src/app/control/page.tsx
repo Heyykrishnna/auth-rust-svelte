@@ -195,6 +195,7 @@ function ControlPageContent() {
       controlState.activeWorkspace?.id === workspaceId ? (
         <ApplicationConsole
           key={appId + controlState.selectedEnvKind}
+          onCreateWorkspace={() => setCreate('workspace')}
           onCreateApplication={() => setCreate('application')}
           onSignOut={() => void signOut()}
           signingOut={signingOut}

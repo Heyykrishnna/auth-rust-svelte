@@ -21,6 +21,7 @@ import {
   validateRedirectUriForEnv
 } from '$lib/control/validation';
 import { showOneTimeSecret } from '$lib/stores/control';
+import { DeleteApplicationModal } from './DeleteApplicationModal';
 import { SectionHeader } from './SectionHeader';
 import { UriListManager, type UriListManagerHandle } from './UriListManager';
 
@@ -66,7 +67,7 @@ function KeysDomainsInner({
   const postLogoutManagerRef = useRef<UriListManagerHandle>(null);
   const [domainError, setDomainError] = useState('');
   const [addingDomain, setAddingDomain] = useState(false);
-  const [deletingApp, setDeletingApp] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   async function handleCreateCredential(e: FormEvent) {
     e.preventDefault();
@@ -185,20 +186,6 @@ function KeysDomainsInner({
       await onReload();
     } catch (err) {
       addToast(err instanceof Error ? err.message : 'Failed to remove domain', 'error');
-    }
-  }
-
-  async function handleDeleteApplication() {
-    if (!canDeleteApp) return;
-    setDeletingApp(true);
-    try {
-      await controlApi.deleteApplication(appId);
-      addToast(`Application '${appName}' deleted`, 'warning');
-      await onAppDeleted();
-    } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to delete application', 'error');
-    } finally {
-      setDeletingApp(false);
     }
   }
 
@@ -515,24 +502,27 @@ function KeysDomainsInner({
       </div>
 
       {canDeleteApp ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-danger-border bg-brand-danger-soft px-5 py-4">
-          <div>
-            <strong className="text-sm text-brand-danger-text">Delete Application</strong>
-            <p className="mt-1 mb-0 text-xs text-brand-text-secondary">
-              Soft-deletes &apos;{appName}&apos; and revokes all development and production
-              credentials immediately.
-            </p>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-danger-border bg-brand-danger-soft px-5 py-4">
+            <div>
+              <strong className="text-sm text-brand-danger-text">Delete Application</strong>
+              <p className="mt-1 mb-0 text-xs text-brand-text-secondary">
+                Soft-deletes &apos;{appName}&apos; and revokes all development and production
+                credentials immediately.
+              </p>
+            </div>
+            <Button variant="danger" size="sm" onClick={() => setDeleteModalOpen(true)}>
+              Delete Application
+            </Button>
           </div>
-          <Button
-            variant="danger"
-            size="sm"
-            loading={deletingApp}
-            disabled={deletingApp}
-            onClick={() => void handleDeleteApplication()}
-          >
-            Delete Application
-          </Button>
-        </div>
+          <DeleteApplicationModal
+            open={deleteModalOpen}
+            appId={appId}
+            appName={appName}
+            onDeleted={onAppDeleted}
+            onClose={() => setDeleteModalOpen(false)}
+          />
+        </>
       ) : null}
     </section>
   );
