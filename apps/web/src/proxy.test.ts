@@ -54,6 +54,64 @@ describe('Next.js proxy middleware', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it('redirects signed-in developers away from sign-up and sign-in routes to safe returnTo', async () => {
+    globalThis.fetch = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          id: 'dev-1',
+          email: 'dev@example.com',
+          display_name: 'Developer',
+          email_verified: true,
+          status: 'active',
+          created_at: '2026-01-01T00:00:00Z'
+        })
+      )
+    );
+
+    for (const [url, expectedLocation] of [
+      ['http://localhost:3000/control/login?mode=signup', 'http://localhost:3000/control'],
+      [
+        'http://localhost:3000/control/login?mode=signup&returnTo=%2Fcontrol%3Fview%3Dteam',
+        'http://localhost:3000/control?view=team'
+      ],
+      [
+        'http://localhost:3000/control/login?returnTo=%2Fcontrol%2Flogin%3Fmode%3Dsignup',
+        'http://localhost:3000/control'
+      ],
+      ['http://localhost:3000/register', 'http://localhost:3000/control'],
+      ['http://localhost:3000/login', 'http://localhost:3000/control']
+    ] as const) {
+      const request = new NextRequest(url, {
+        headers: { cookie: 'dev_session_token=valid-dev-jwt' }
+      });
+      const response = await proxy(request);
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe(expectedLocation);
+    }
+  });
+
+  it('clears stale dev_session_token on 401 and keeps recovery route reachable', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
+    globalThis.fetch = fetchMock;
+
+    const loginReq = new NextRequest('http://localhost:3000/control/login?mode=signup', {
+      headers: { cookie: 'dev_session_token=revoked-dev-jwt' }
+    });
+    const loginRes = await proxy(loginReq);
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.headers.get('location')).toBeNull();
+    expect(loginRes.headers.get('set-cookie') || '').toContain('dev_session_token=;');
+
+    fetchMock.mockClear();
+    const recoveryReq = new NextRequest('http://localhost:3000/control/login/recovery', {
+      headers: { cookie: 'dev_session_token=valid-dev-jwt' }
+    });
+    const recoveryRes = await proxy(recoveryReq);
+    expect(recoveryRes.status).toBe(200);
+    expect(recoveryRes.headers.get('location')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('redirects authenticated non-admin users away from /admin', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       Response.json({
