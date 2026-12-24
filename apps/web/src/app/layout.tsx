@@ -5,6 +5,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { AppShell } from '$lib/components/AppShell';
+import { getServerDeveloper } from '$lib/auth/control-server';
 import { getServerAuthUser } from '$lib/auth/server';
 
 export const dynamic = 'force-dynamic';
@@ -29,12 +30,14 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const user = await getServerAuthUser();
+  const [user, developer] = await Promise.all([getServerAuthUser(), getServerDeveloper()]);
 
   return (
     <html lang="en">
       <body className="min-h-dvh antialiased">
-        <AppShell initialUser={user}>{children}</AppShell>
+        <AppShell initialUser={user} initialDeveloper={developer}>
+          {children}
+        </AppShell>
       </body>
     </html>
   );
