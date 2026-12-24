@@ -114,23 +114,25 @@ export function WorkspaceApplications({
       ) : null}
 
       {loading && apps.length === 0 ? (
-        <div className="grid gap-5 motion-safe:animate-pulse" role="status">
+        <div className="grid gap-4 motion-safe:animate-pulse" role="status">
           <span className="sr-only">Loading applications…</span>
           <div aria-hidden="true" className="grid gap-4 md:grid-cols-[0.85fr_1.15fr]">
-            <div className="h-48 rounded-2xl bg-brand-surface-alt" />
-            <div className="h-48 rounded-2xl bg-brand-surface-card" />
+            <div className="h-40 rounded-xl bg-brand-surface-alt" />
+            <div className="h-40 rounded-xl bg-brand-surface-card" />
           </div>
-          <div aria-hidden="true" className="h-80 rounded-2xl bg-brand-surface-card" />
+          <div aria-hidden="true" className="h-72 rounded-xl bg-brand-surface-card" />
         </div>
       ) : apps.length > 0 || !error ? (
         <>
           <WorkspaceSummaryCards apps={apps} />
           <section
             aria-label="Application directory"
-            className="min-w-0 rounded-2xl border border-brand-border bg-brand-surface-card"
+            className="min-w-0 rounded-xl border border-brand-border bg-brand-surface-card shadow-2xs"
           >
-            <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6 sm:py-5">
-              <h2 className="mr-auto text-lg font-semibold">Application directory</h2>
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+              <h2 className="mr-auto text-base font-semibold text-brand-text-primary">
+                Application directory
+              </h2>
               {apps.length > 0 && (
                 <>
                   <div className="w-full min-w-0 sm:max-w-60 sm:flex-1 sm:basis-40">
@@ -154,57 +156,86 @@ export function WorkspaceApplications({
               <>
                 <div
                   aria-hidden="true"
-                  className="hidden grid-cols-[minmax(0,1.5fr)_1fr_1fr_7rem_1rem] items-center gap-4 border-y border-brand-border bg-brand-surface-raised px-6 py-3 text-xs font-medium text-brand-text-secondary md:grid"
+                  className="hidden grid-cols-[minmax(0,1.6fr)_0.85fr_1.15fr_7.5rem_1.25rem] items-center gap-4 border-y border-brand-border bg-brand-surface-raised px-4 py-2.5 text-xs font-medium text-brand-text-secondary sm:px-5 md:grid"
                 >
                   <span>Application</span>
                   <span>Status</span>
                   <span>Environments</span>
                   <span>Updated</span>
+                  <span />
                 </div>
                 <ul className="m-0 min-w-0 list-none divide-brand-border p-0 md:divide-y">
                   {visibleApps.map(({ application, environments }) => (
                     <li
                       key={application.id}
-                      className="min-w-0 last:overflow-hidden last:rounded-b-2xl"
+                      className="min-w-0 last:overflow-hidden last:rounded-b-xl"
                     >
                       <Link
                         href={workspaceHref(workspace.id, 'applications', application.id)}
-                        className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-brand-border px-4 py-4 text-sm text-brand-text-primary transition-colors hover:bg-brand-surface-raised focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr_7rem_1rem] md:gap-4 md:border-0 md:px-6"
+                        className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-brand-border px-4 py-3.5 text-sm text-brand-text-primary transition-colors hover:bg-brand-surface-raised focus-visible:-outline-offset-2 sm:px-5 md:grid-cols-[minmax(0,1.6fr)_0.85fr_1.15fr_7.5rem_1.25rem] md:gap-4 md:border-0"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-lime-soft text-brand-lime">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-brand-border bg-brand-surface-raised text-brand-lime transition-colors group-hover:border-brand-border-hover">
                             <AppIcon />
                           </span>
                           <div className="min-w-0">
                             <h3
-                              className="truncate font-sans text-sm font-semibold tracking-normal group-hover:text-brand-lime"
+                              className="truncate font-sans text-sm font-semibold tracking-normal text-brand-text-primary group-hover:text-brand-lime"
                               title={application.name}
                             >
                               {application.name}
                             </h3>
-                            <p className="mt-1 truncate font-mono text-xs">{application.slug}</p>
+                            <p className="mt-0.5 truncate font-mono text-xs text-brand-text-secondary">
+                              {application.slug}
+                            </p>
                           </div>
                         </div>
-                        <span className="flex items-center gap-2 text-xs capitalize sm:text-sm">
+                        <div className="flex items-center">
                           <span
-                            className={`size-2 rounded-full ${application.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                          />
-                          {application.status}
-                        </span>
-                        <span className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-brand-text-secondary capitalize">
-                          {environments.length
-                            ? environments.map((env) => <span key={env.id}>{env.kind}</span>)
-                            : 'No environments'}
-                        </span>
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${
+                              application.status === 'active'
+                                ? 'border-brand-success-border bg-brand-success-soft text-brand-success-text'
+                                : 'border-brand-warning-border bg-brand-warning-soft text-brand-warning-text'
+                            }`}
+                          >
+                            <span
+                              className={`size-1.5 rounded-full ${
+                                application.status === 'active'
+                                  ? 'bg-brand-success'
+                                  : 'bg-brand-warning'
+                              }`}
+                            />
+                            {application.status}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-brand-text-secondary capitalize">
+                          {environments.length ? (
+                            environments.map((env) => (
+                              <span
+                                key={env.id}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-brand-border bg-brand-surface px-2 py-0.5 font-medium text-brand-text-secondary"
+                              >
+                                <span
+                                  className={`size-1.5 rounded-full ${
+                                    env.kind === 'production' ? 'bg-orange-400' : 'bg-action'
+                                  }`}
+                                />
+                                {env.kind}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-brand-text-muted">No environments</span>
+                          )}
+                        </div>
                         <time
-                          className="text-right text-xs text-brand-text-secondary md:text-left"
+                          className="text-right text-xs text-brand-text-secondary tabular-nums md:text-left"
                           dateTime={application.updated_at}
                         >
                           {DATE_FORMAT.format(new Date(application.updated_at))}
                         </time>
                         <svg
                           aria-hidden="true"
-                          className="hidden size-4 text-brand-text-muted group-hover:text-brand-lime motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 md:block"
+                          className="hidden size-4 justify-self-end text-brand-text-muted group-hover:text-brand-lime motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 md:block"
                           viewBox="0 0 16 16"
                           fill="none"
                           stroke="currentColor"

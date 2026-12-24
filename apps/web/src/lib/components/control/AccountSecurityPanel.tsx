@@ -220,7 +220,7 @@ export function AccountSecurityPanel() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6">
+    <div className="grid w-full min-w-0 gap-4 sm:gap-5">
       <SectionHeader
         title="Account security"
         description="Manage how you sign in, where you’re signed in, and how Signet alerts you about unusual activity."
