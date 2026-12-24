@@ -168,6 +168,20 @@ describe('Core UI components', () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('option', { name: 'Owner' }));
     expect(onChange).toHaveBeenCalledWith('owner');
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(trigger);
+      const list = screen.getByRole('listbox', { name: 'Role selector' });
+      expect(list).toHaveAttribute('data-open', 'true');
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      expect(list).toHaveAttribute('data-open', 'false');
+      expect(list).toHaveAttribute('inert');
+      act(() => vi.advanceTimersByTime(260));
+      expect(list).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('dismisses a dropdown inside a dialog before closing the dialog', () => {
