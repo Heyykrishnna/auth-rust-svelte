@@ -8,6 +8,8 @@ import { Modal } from '$lib/components/Modal';
 import { validateRedirectUriForEnv, validateSlug } from '$lib/control/validation';
 
 interface CreateWorkspaceResourceProps {
+  open?: boolean;
+  kind?: 'workspace' | 'application';
   workspaceId?: string;
   onApplicationCreated: (app: CreatedApplicationResponse) => void;
   onWorkspaceCreated: (workspace: WorkspaceSummary) => void;
@@ -15,11 +17,16 @@ interface CreateWorkspaceResourceProps {
 }
 
 export function CreateWorkspaceResource({
+  open = true,
+  kind: requestedKind,
   workspaceId,
   onApplicationCreated,
   onWorkspaceCreated,
   onClose
 }: CreateWorkspaceResourceProps) {
+  const incomingKind = requestedKind ?? (workspaceId ? 'application' : 'workspace');
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [displayKind, setDisplayKind] = useState<'workspace' | 'application'>(incomingKind);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [customSlug, setCustomSlug] = useState(false);
@@ -28,7 +35,22 @@ export function CreateWorkspaceResource({
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const kind = workspaceId ? 'application' : 'workspace';
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setDisplayKind(incomingKind);
+      setName('');
+      setSlug('');
+      setCustomSlug(false);
+      setRedirect('');
+      setError('');
+    }
+  } else if (open && incomingKind !== displayKind) {
+    setDisplayKind(incomingKind);
+  }
+
+  const kind = open ? incomingKind : displayKind;
+  const isApplication = kind === 'application';
   const defaultSlug = name
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
@@ -49,7 +71,7 @@ export function CreateWorkspaceResource({
     if ([...cleanName].length < 2) {
       validationError = 'Enter a name with at least 2 characters.';
     }
-    if (!validationError && workspaceId && cleanRedirect) {
+    if (!validationError && isApplication && workspaceId && cleanRedirect) {
       validationError = validateRedirectUriForEnv('development', cleanRedirect) ?? '';
     }
     if (validationError) {
@@ -59,7 +81,7 @@ export function CreateWorkspaceResource({
     setError('');
     setSaving(true);
     try {
-      if (workspaceId) {
+      if (isApplication && workspaceId) {
         const created = await controlApi.createApplication({
           workspace_id: workspaceId,
           name: cleanName,
@@ -79,10 +101,10 @@ export function CreateWorkspaceResource({
 
   return (
     <Modal
-      open
+      open={open}
       title={`Create ${kind}`}
       description={
-        workspaceId
+        isApplication
           ? 'Each application gets separate development and production environments.'
           : 'Create a workspace for a new team or a separate group of applications.'
       }
@@ -93,7 +115,7 @@ export function CreateWorkspaceResource({
     >
       <form ref={formRef} className="grid gap-4 pt-2" onSubmit={(e) => void submit(e)}>
         <label className="grid gap-1.5 font-medium text-brand-text-primary">
-          {workspaceId ? 'Application name' : 'Workspace name'}
+          {isApplication ? 'Application name' : 'Workspace name'}
           <input
             className={`${controlField} w-full`}
             value={name}
@@ -103,7 +125,7 @@ export function CreateWorkspaceResource({
           />
         </label>
         <label className="grid gap-1.5 font-medium text-brand-text-primary">
-          {workspaceId ? 'Application slug' : 'Workspace slug'}
+          {isApplication ? 'Application slug' : 'Workspace slug'}
           <input
             className={`${controlField} w-full`}
             value={customSlug ? slug : defaultSlug}
@@ -117,7 +139,7 @@ export function CreateWorkspaceResource({
             spellCheck={false}
           />
         </label>
-        {workspaceId ? (
+        {isApplication ? (
           <label className="grid gap-1.5 font-medium text-brand-text-primary">
             <span>
               Development redirect URL{' '}
