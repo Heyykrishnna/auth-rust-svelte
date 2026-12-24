@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthSplitShell } from '$lib/components/AuthSplitShell';
 import { OtpInput } from '$lib/components/OtpInput';
+import { PortalActiveSession } from '$lib/components/PortalActiveSession';
 import { ApiError } from '$lib/api/client';
 import { portalApi, type PortalTransactionContext } from '$lib/api/portal';
 import { resolvePortalBrandTheme } from '$lib/portal/state';
@@ -25,6 +26,7 @@ function PortalLoginContent() {
   const [errorMessage, setErrorMessage] = useState('');
   const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
+  const [switchingAccount, setSwitchingAccount] = useState(false);
 
   const brand = txContext
     ? resolvePortalBrandTheme(txContext.branding, txContext.application_name)
@@ -106,9 +108,13 @@ function PortalLoginContent() {
       brandName={brand.appName}
       logoUrl={brand.logoUrl}
       footerText="Central Identity Provider · OIDC + PKCE"
-      topActionLabel={txContext ? 'Create an account' : undefined}
+      topActionLabel={
+        txContext && !(txContext.active_user && !switchingAccount) ? 'Create an account' : undefined
+      }
       topActionHref={
-        txContext ? `/portal/sign-up?tx=${encodeURIComponent(txContext.tx_id)}` : undefined
+        txContext && !(txContext.active_user && !switchingAccount)
+          ? `/portal/sign-up?tx=${encodeURIComponent(txContext.tx_id)}`
+          : undefined
       }
     >
       {loading ? (
@@ -120,6 +126,13 @@ function PortalLoginContent() {
             {errorMessage || 'Invalid sign-in link.'}
           </div>
         </>
+      ) : txContext.active_user && !switchingAccount ? (
+        <PortalActiveSession
+          txContext={txContext}
+          appName={brand.appName}
+          switchLabel="Use a different account"
+          onSwitched={() => setSwitchingAccount(true)}
+        />
       ) : (
         <>
           <h1 className="editorial-title">Sign in</h1>
