@@ -53,8 +53,10 @@ export function Frame({ visible, children }: { visible: boolean; children: React
     <div
       aria-hidden={!visible}
       className={clsx(
-        'col-start-1 row-start-1 transition-opacity duration-200 motion-safe:transition-[opacity,translate] motion-safe:ease-out',
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0 motion-safe:translate-y-1'
+        'col-start-1 row-start-1 transition-opacity duration-200 motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
+        visible
+          ? 'opacity-100 motion-safe:delay-75'
+          : 'pointer-events-none opacity-0 motion-safe:translate-y-1.5'
       )}
     >
       {children}
@@ -63,7 +65,7 @@ export function Frame({ visible, children }: { visible: boolean; children: React
 }
 
 const button =
-  'grid size-11 cursor-pointer place-items-center rounded-[10px] text-zinc-500 transition-[color,scale] duration-150 ease-out enabled:hover:text-black focus-visible:outline-blue-600 disabled:cursor-default disabled:text-zinc-300 motion-safe:enabled:active:scale-95';
+  'grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-transparent text-zinc-500 transition-[color,background-color,border-color,scale] duration-150 ease-out enabled:hover:border-zinc-200 enabled:hover:bg-zinc-100/80 enabled:hover:text-zinc-950 focus-visible:outline-blue-600 disabled:cursor-default disabled:text-zinc-300 motion-safe:enabled:active:scale-95 sm:size-11';
 
 export function Timeline({ playback, label }: { playback: Playback; label: string }) {
   const { step, finished, running, start, seek, count, toggle } = playback;
@@ -71,7 +73,7 @@ export function Timeline({ playback, label }: { playback: Playback; label: strin
     <div
       role="group"
       aria-label="Playback controls"
-      className="absolute inset-x-0 bottom-0 grid h-16 grid-cols-[2.75rem_minmax(0,8.75rem)_2.75rem] items-center justify-center gap-1 bg-white"
+      className="mt-auto grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 border-t border-zinc-200/80 bg-zinc-50/60 px-4 py-2.5 sm:grid-cols-[2.75rem_minmax(0,11.5rem)_2.75rem] sm:justify-center sm:px-6"
     >
       <button
         type="button"
@@ -94,9 +96,16 @@ export function Timeline({ playback, label }: { playback: Playback; label: strin
       <button
         type="button"
         onClick={step < 0 || finished ? start : toggle}
-        className="group/play grid h-11 min-w-0 cursor-pointer items-center rounded-[10px] focus-visible:outline-blue-600"
+        className="group/play grid h-10 min-w-0 cursor-pointer items-center rounded-[10px] focus-visible:outline-blue-600 sm:h-11"
       >
-        <span className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-black bg-black px-2 text-[13px] font-medium whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.15)] transition-[background-color,scale] duration-150 ease-out group-hover/play:bg-zinc-900 motion-safe:group-active/play:scale-97">
+        <span
+          className={clsx(
+            'flex h-9 items-center justify-center gap-2 rounded-[10px] border px-3 text-[13px] font-medium whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.12)] transition-[background-color,border-color,scale] duration-150 ease-out motion-safe:group-active/play:scale-97',
+            running
+              ? 'border-control-button-edge bg-control-button group-hover/play:bg-control-button-hover'
+              : 'border-zinc-900 bg-zinc-900 group-hover/play:bg-zinc-800'
+          )}
+        >
           <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 shrink-0 fill-current">
             {finished ? (
               <path
@@ -141,18 +150,52 @@ export function Timeline({ playback, label }: { playback: Playback; label: strin
 
 export function Steps({ playback }: { playback: Playback }) {
   return (
-    <div aria-hidden="true" className="flex gap-1.5">
-      {Array.from({ length: playback.count }, (_, i) => (
-        <span key={i} className="h-0.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
-          <span
-            className={clsx(
-              'block size-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out',
-              i <= playback.step ? 'scale-x-100' : 'scale-x-0',
-              playback.finished ? 'bg-emerald-500' : 'bg-blue-600'
-            )}
-          />
-        </span>
-      ))}
+    <div className="flex items-center gap-2">
+      <div aria-hidden="true" className="flex flex-1 gap-1.5">
+        {Array.from({ length: playback.count }, (_, i) => {
+          const isCurrent = i === playback.step && !playback.finished;
+          const isComplete = i < playback.step || playback.finished;
+          return (
+            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-200/70">
+              <span
+                key={isCurrent ? `run-${i}` : `done-${i}`}
+                style={
+                  isCurrent
+                    ? {
+                        animation: 'capability-step-fill 1900ms linear forwards',
+                        animationPlayState: playback.running ? 'running' : 'paused'
+                      }
+                    : undefined
+                }
+                className={clsx(
+                  'block size-full origin-left rounded-full',
+                  playback.finished
+                    ? 'bg-emerald-500'
+                    : isCurrent || isComplete
+                      ? 'bg-blue-600'
+                      : 'bg-transparent',
+                  isComplete &&
+                    'scale-x-100 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out',
+                  !isCurrent && !isComplete && 'scale-x-0'
+                )}
+              />
+            </span>
+          );
+        })}
+      </div>
+      <span
+        aria-hidden="true"
+        className={clsx(
+          'shrink-0 font-mono text-[10px] font-medium tabular-nums transition-colors duration-200',
+          playback.finished
+            ? 'text-emerald-700'
+            : playback.running
+              ? 'text-blue-700'
+              : 'text-zinc-500'
+        )}
+      >
+        {playback.step < 0 ? 'Ready' : `${playback.step + 1}/${playback.count}`}
+      </span>
     </div>
   );
 }
