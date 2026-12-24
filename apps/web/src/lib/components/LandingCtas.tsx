@@ -16,7 +16,7 @@ export function LandingHeaderCtas() {
       <div className="flex items-center justify-end gap-4">
         <Link
           href="/control"
-          className="inline-flex h-9 items-center justify-center rounded-[10px] border border-[#005dd1] bg-[#0070f3] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.06)] transition-[background-color,scale] duration-150 ease-out hover:bg-[#0062d6] focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+          className="inline-flex h-9 items-center justify-center rounded-[10px] border border-control-button-edge bg-control-button px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.06)] transition-[background-color,scale] duration-150 ease-out hover:bg-control-button-hover focus-visible:outline-control-button motion-safe:active:scale-97"
         >
           Open Control Plane
         </Link>
@@ -29,14 +29,14 @@ export function LandingHeaderCtas() {
       <Link
         href="/control/login"
         prefetch={false}
-        className="hidden text-[13px] font-medium text-zinc-600 transition-colors duration-150 ease-out hover:text-zinc-900 focus-visible:outline-[#0070f3] md:inline-block"
+        className="hidden text-[13px] font-medium text-zinc-600 transition-colors duration-150 ease-out hover:text-zinc-900 focus-visible:outline-control-button md:inline-block"
       >
         Sign In
       </Link>
       <Link
         href="/control/login?mode=signup"
         prefetch={false}
-        className="inline-flex h-9 items-center justify-center rounded-[10px] border border-[#005dd1] bg-[#0070f3] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.06)] transition-[background-color,scale] duration-150 ease-out hover:bg-[#0062d6] focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+        className="inline-flex h-9 items-center justify-center rounded-[10px] border border-control-button-edge bg-control-button px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.06)] transition-[background-color,scale] duration-150 ease-out hover:bg-control-button-hover focus-visible:outline-control-button motion-safe:active:scale-97"
       >
         Start Building
       </Link>
@@ -56,7 +56,7 @@ export function LandingHeroCtas() {
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/control"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#005dd1] bg-[#0070f3] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-150 ease-out hover:bg-[#0062d6] focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-control-button-edge bg-control-button px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-150 ease-out hover:bg-control-button-hover focus-visible:outline-control-button motion-safe:active:scale-97"
         >
           Open Control Plane
           <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
@@ -71,7 +71,7 @@ export function LandingHeroCtas() {
         </Link>
         <Link
           href="/control?view=security"
-          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,scale] duration-150 ease-out hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,scale] duration-150 ease-out hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-control-button motion-safe:active:scale-97"
         >
           Account Security
         </Link>
@@ -84,7 +84,7 @@ export function LandingHeroCtas() {
       <Link
         href="/control/login?mode=signup"
         prefetch={false}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#005dd1] bg-[#0070f3] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-150 ease-out hover:bg-[#0062d6] focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-control-button-edge bg-control-button px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_2px_rgba(0,0,0,0.08)] transition-[background-color,scale] duration-150 ease-out hover:bg-control-button-hover focus-visible:outline-control-button motion-safe:active:scale-97"
       >
         Start Building
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
@@ -99,7 +99,7 @@ export function LandingHeroCtas() {
       </Link>
       <Link
         href="/control"
-        className="inline-flex h-10 items-center justify-center rounded-[10px] border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,scale] duration-150 ease-out hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-[#0070f3] motion-safe:active:scale-97"
+        className="inline-flex h-10 items-center justify-center rounded-[10px] border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,scale] duration-150 ease-out hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-control-button motion-safe:active:scale-97"
       >
         Open Control Plane
       </Link>

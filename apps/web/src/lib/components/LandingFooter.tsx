@@ -29,7 +29,7 @@ const groups = [
 ] as const;
 
 const tiles = {
-  signet: 'bg-[#0070f3] text-white',
+  signet: 'bg-control-button text-white',
   react: 'bg-zinc-900 text-[#61dafb]',
   svelte: 'bg-[#ff3e00] text-white',
   github: 'bg-zinc-950 text-white',
@@ -163,7 +163,7 @@ export function LandingFooter() {
                       <li key={href}>
                         <Link
                           href={href}
-                          className="inline-flex min-h-9 items-center justify-end font-mono text-xs text-zinc-800 transition-[color,translate] duration-200 ease-out hover:text-[#0070f3] focus-visible:outline-[#0070f3] motion-safe:hover:-translate-x-0.5 min-[360px]:text-[13px]"
+                          className="inline-flex min-h-9 items-center justify-end font-mono text-xs text-zinc-800 transition-[color,translate] duration-200 ease-out hover:text-control-button focus-visible:outline-control-button motion-safe:hover:-translate-x-0.5 min-[360px]:text-[13px]"
                         >
                           {label}
                         </Link>

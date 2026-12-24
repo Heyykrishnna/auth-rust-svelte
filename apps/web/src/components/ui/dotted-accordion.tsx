@@ -196,7 +196,7 @@ export const DottedAccordion = forwardRef<HTMLDivElement, DottedAccordionProps>(
                     aria-controls={panelId}
                     onClick={(event) => toggleAccordion(index, event.detail > 0)}
                     onKeyDown={handleKeyDown}
-                    className="group col-span-full grid cursor-pointer grid-cols-subgrid items-center py-4.5 text-left outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3] sm:py-5"
+                    className="group col-span-full grid cursor-pointer grid-cols-subgrid items-center py-4.5 text-left outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-control-button sm:py-5"
                   >
                     <span className="font-mono text-xs text-zinc-600 tabular-nums transition-colors duration-200 group-aria-expanded:text-blue-700">
                       {String(index + 1).padStart(2, '0')}

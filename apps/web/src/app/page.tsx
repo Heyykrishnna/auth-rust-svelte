@@ -74,7 +74,11 @@ function JsonLine({
 
 function StarRating({ tone }: { tone: 'light' | 'accent' | 'dark' }) {
   const colorClass =
-    tone === 'accent' ? 'text-white/95' : tone === 'dark' ? 'text-[#3b96ff]' : 'text-[#0070f3]';
+    tone === 'accent'
+      ? 'text-white/95'
+      : tone === 'dark'
+        ? 'text-[#3b96ff]'
+        : 'text-control-button';
 
   return (
     <div aria-label="5 out of 5 rating" className={`flex items-center gap-1 ${colorClass}`}>
@@ -130,7 +134,7 @@ function FeedbackCard({
 }) {
   const cardClass =
     tone === 'accent'
-      ? 'border-[#0055c9] bg-[#0062d6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+      ? 'border-[#0055c9] bg-control-button-hover text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
       : tone === 'dark'
         ? 'border-zinc-800 bg-zinc-900 text-white'
         : 'border-zinc-200/90 bg-zinc-100/80 text-zinc-900';
@@ -180,7 +184,7 @@ export default function HomePage() {
           <Link
             href="/"
             aria-label="Signet home"
-            className="inline-flex items-center rounded focus-visible:outline-[#0070f3]"
+            className="inline-flex items-center rounded focus-visible:outline-control-button"
           >
             <SignetLogo variant="dark" height={20} />
           </Link>
@@ -253,7 +257,7 @@ export default function HomePage() {
                 <span className="font-sans text-[88px] leading-none font-extralight text-zinc-200 sm:text-[116px]">
                   &#123;
                 </span>
-                <div className="relative flex h-43 w-65 min-w-0 items-center justify-start rounded-[20px] border border-[#0055c9] bg-[#0070f3] p-6 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.38),inset_0_-2px_0_rgba(0,0,0,0.16),0_22px_45px_-16px_rgba(0,112,243,0.35)] sm:h-49 sm:w-74.5 sm:p-7">
+                <div className="relative flex h-43 w-65 min-w-0 items-center justify-start rounded-[20px] border border-[#0055c9] bg-control-button p-6 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.38),inset_0_-2px_0_rgba(0,0,0,0.16),0_22px_45px_-16px_rgba(0,112,243,0.35)] sm:h-49 sm:w-74.5 sm:p-7">
                   <svg
                     viewBox="0 0 68 50"
                     fill="none"
@@ -372,7 +376,7 @@ export default function HomePage() {
                     aria-hidden="true"
                     viewBox="0 0 16 16"
                     fill="none"
-                    className="size-4 text-[#0070f3]"
+                    className="size-4 text-control-button"
                   >
                     <path
                       d="M8 1.75 13 4v4.1c0 2.95-2.1 5.45-5 6.15-2.9-.7-5-3.2-5-6.15V4l5-2.25Z"
