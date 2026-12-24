@@ -582,7 +582,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                                 <span className="mb-1.5 block text-[11px] text-brand-text-secondary uppercase">
                                   Request Headers
                                 </span>
-                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-brand-text-secondary">
+                                <pre className="m-0 max-h-45 overflow-y-auto text-xs wrap-break-word whitespace-pre-wrap text-brand-text-secondary">
                                   {JSON.stringify(d.request_headers ?? {}, null, 2)}
                                 </pre>
                               </div>
@@ -590,7 +590,7 @@ export function WebhooksPanel({ appId, envKind, canMutate }: WebhooksPanelProps)
                                 <span className="mb-1.5 block text-[11px] text-brand-text-secondary uppercase">
                                   Response Body Excerpt
                                 </span>
-                                <pre className="m-0 max-h-45 overflow-y-auto text-xs break-words whitespace-pre-wrap text-brand-text-secondary">
+                                <pre className="m-0 max-h-45 overflow-y-auto text-xs wrap-break-word whitespace-pre-wrap text-brand-text-secondary">
                                   {d.response_body_excerpt || '(empty response)'}
                                 </pre>
                               </div>

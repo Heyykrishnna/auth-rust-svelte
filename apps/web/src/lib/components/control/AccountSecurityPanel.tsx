@@ -331,7 +331,7 @@ export function AccountSecurityPanel() {
                       {session.trusted_device ? ` · ${session.trusted_device}` : ''}
                     </p>
                     {session.user_agent ? (
-                      <p className="text-xs break-words text-brand-text-secondary">
+                      <p className="text-xs wrap-break-word text-brand-text-secondary">
                         {session.user_agent}
                       </p>
                     ) : null}
@@ -405,7 +405,7 @@ export function AccountSecurityPanel() {
                   </time>
                 </div>
                 {activity.ip_address || activity.user_agent ? (
-                  <p className="text-xs break-words text-brand-text-secondary">
+                  <p className="text-xs wrap-break-word text-brand-text-secondary">
                     {[activity.ip_address, activity.user_agent].filter(Boolean).join(' · ')}
                   </p>
                 ) : null}
