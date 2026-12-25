@@ -184,6 +184,11 @@ impl FromRequestParts<AppState> for PublishableKeyTenant {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
+        if let Some(existing) = parts.extensions.get::<TenantContext>() {
+            if matches!(existing.source, TenantSource::PublishableKey) {
+                return Ok(PublishableKeyTenant(existing.clone()));
+            }
+        }
         let publishable_key = extract_publishable_key(parts).ok_or_else(|| {
             AppError::Unauthorized("Missing or invalid x-publishable-key header".to_string())
         })?;
