@@ -7,6 +7,7 @@ use crate::errors::AppError;
 use crate::models::{ApplicationId, EnvironmentId, EnvironmentKind};
 use crate::repositories::tenants as tenant_repo;
 use crate::services::credentials as cred_service;
+use crate::services::tenant_cache;
 use crate::services::tokens::hash_token;
 use crate::AppState;
 
@@ -90,9 +91,14 @@ async fn resolve_publishable_tenant(
     state: &AppState,
     publishable_key: &str,
 ) -> Result<TenantContext, AppError> {
-    let env = tenant_repo::find_active_environment_by_publishable_key(&state.db, publishable_key)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("Invalid or inactive publishable key".to_string()))?;
+    let env = tenant_cache::resolve_publishable_environment(
+        &state.db,
+        &state.redis,
+        &state.config,
+        publishable_key,
+    )
+    .await?
+    .ok_or_else(|| AppError::Unauthorized("Invalid or inactive publishable key".to_string()))?;
 
     let kind = EnvironmentKind::from_db_str(&env.kind)
         .ok_or_else(|| AppError::Internal(format!("Invalid environment kind: {}", env.kind)))?;
@@ -116,9 +122,10 @@ async fn resolve_secret_auth(
     secret_key: &str,
 ) -> Result<SecretKeyAuth, AppError> {
     let digest = hash_token(secret_key);
-    let lookup = tenant_repo::find_secret_auth_lookup(&state.db, &digest)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("Invalid or revoked secret key".to_string()))?;
+    let lookup =
+        tenant_cache::resolve_secret_auth_lookup(&state.db, &state.redis, &state.config, &digest)
+            .await?
+            .ok_or_else(|| AppError::Unauthorized("Invalid or revoked secret key".to_string()))?;
 
     if !cred_service::constant_time_hash_eq(&lookup.stored_secret_hash, &digest) {
         return Err(AppError::Unauthorized(
