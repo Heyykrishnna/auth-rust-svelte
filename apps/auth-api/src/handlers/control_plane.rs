@@ -637,9 +637,14 @@ pub async fn client_environment_config(
     State(state): State<AppState>,
     PublishableKeyTenant(tenant): PublishableKeyTenant,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let env = tenant_repo::find_environment_by_id(&state.db, tenant.environment_id)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("Environment not found".to_string()))?;
+    let env = crate::services::tenant_cache::resolve_environment_by_id(
+        &state.db,
+        &state.redis,
+        &state.config,
+        tenant.environment_id,
+    )
+    .await?
+    .ok_or_else(|| AppError::Unauthorized("Environment not found".to_string()))?;
 
     let policy = match env.enrollment_policy.as_str() {
         "auto_join" => EnrollmentPolicy::AutoJoin,
