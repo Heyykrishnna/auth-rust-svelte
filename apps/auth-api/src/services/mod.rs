@@ -23,6 +23,7 @@ pub mod retention;
 pub mod sessions;
 pub mod signing_keys;
 pub mod social_oauth;
+pub mod tenant_cache;
 pub mod tokens;
 pub mod webhooks;
 pub mod workspace_logo;
