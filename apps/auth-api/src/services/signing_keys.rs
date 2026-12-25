@@ -345,3 +345,32 @@ impl std::fmt::Debug for GeneratedEs256Key {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jwks_cache_read_and_invalidate() {
+        invalidate_jwks_cache();
+        let scope = "unit-test-scope";
+        let doc = JwksDocument {
+            keys: vec![serde_json::json!({ "kid": "k1" })],
+        };
+        if let Ok(mut cache) = jwks_cache().lock() {
+            cache.insert(
+                scope.to_string(),
+                CachedJwksEntry {
+                    jwks: doc,
+                    etag: "\"abc\"".to_string(),
+                    expires_at: Instant::now() + Duration::from_secs(30),
+                },
+            );
+        }
+        let hit = read_cached_jwks(scope, Instant::now());
+        assert!(hit.is_some());
+        assert_eq!(hit.unwrap().1, "\"abc\"");
+
+        invalidate_jwks_cache();
+        assert!(read_cached_jwks(scope, Instant::now()).is_none());
+    }
+}
