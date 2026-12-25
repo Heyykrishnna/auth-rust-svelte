@@ -683,6 +683,7 @@ pub fn invalidate_signing_key_cache() {
     if let Ok(mut cache) = jwk_cache().lock() {
         cache.clear();
     }
+    crate::services::signing_keys::invalidate_jwks_cache();
 }
 
 pub fn invalidate_signing_key_kid(kid: &str) {
