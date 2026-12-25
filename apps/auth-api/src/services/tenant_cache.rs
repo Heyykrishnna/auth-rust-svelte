@@ -438,3 +438,95 @@ pub fn clear_all_l1_caches() {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::ApplicationId;
+    use chrono::Duration as ChronoDuration;
+
+    fn sample_env(id: EnvironmentId) -> ApplicationEnvironment {
+        let now = Utc::now();
+        ApplicationEnvironment {
+            id,
+            application_id: ApplicationId::new(),
+            kind: "development".to_string(),
+            slug: "dev".to_string(),
+            enrollment_policy: "consent_required".to_string(),
+            session_ttl_secs: 604800,
+            access_token_ttl_secs: 300,
+            require_email_verification: true,
+            require_mfa: false,
+            branding: serde_json::json!({}),
+            settings: serde_json::json!({}),
+            status: "active".to_string(),
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    #[test]
+    fn expiry_clamps_cache_ttl() {
+        let past = Utc::now() - ChronoDuration::seconds(5);
+        assert!(!is_not_expired(Some(past), Utc::now()));
+        assert_eq!(bounded_ttl_secs(120, Some(past)), None);
+
+        let soon = Utc::now() + ChronoDuration::seconds(10);
+        assert!(is_not_expired(Some(soon), Utc::now()));
+        let ttl = bounded_ttl_secs(120, Some(soon)).unwrap();
+        assert!((1..=10).contains(&ttl));
+
+        assert_eq!(bounded_ttl_secs(120, None), Some(120));
+    }
+
+    #[test]
+    fn publishable_and_secret_l1_eviction_and_invalidation() {
+        clear_all_l1_caches();
+        let env_id = EnvironmentId::new();
+        let env = sample_env(env_id);
+        let scope = "test-scope";
+        let pk_digest = hash_token("pk_test_123");
+        let row = PublishableLookupRow {
+            environment: env.clone(),
+            expires_at: None,
+        };
+        store_publishable_l1(scope, &pk_digest, &row);
+        assert!(read_publishable_l1(scope, &pk_digest).is_some());
+        assert!(read_env_l1(scope, env_id).is_some());
+
+        let sk_digest = hash_token("sk_test_456");
+        let sk_row = SecretAuthLookupRow {
+            environment: env,
+            credential_id: uuid::Uuid::new_v4(),
+            stored_secret_hash: sk_digest.clone(),
+            scopes: vec!["users:read".to_string()],
+            expires_at: None,
+        };
+        store_secret_l1(scope, &sk_digest, &sk_row);
+        assert!(read_secret_l1(scope, &sk_digest).is_some());
+
+        clear_all_l1_caches();
+        assert!(read_publishable_l1(scope, &pk_digest).is_none());
+        assert!(read_secret_l1(scope, &sk_digest).is_none());
+        assert!(read_env_l1(scope, env_id).is_none());
+    }
+
+    #[test]
+    fn expired_entries_are_rejected_on_read() {
+        clear_all_l1_caches();
+        let env_id = EnvironmentId::new();
+        let env = sample_env(env_id);
+        let scope = "test-scope-exp";
+        let pk_digest = hash_token("pk_test_exp");
+        if let Ok(mut map) = publishable_l1().lock() {
+            map.insert(
+                (scope.to_string(), pk_digest.clone()),
+                CachedPublishableEntry {
+                    environment: env,
+                    expires_at: Some(Utc::now() - ChronoDuration::seconds(1)),
+                    cached_until: Instant::now() + Duration::from_secs(60),
+                },
+            );
+        }
+        assert!(read_publishable_l1(scope, &pk_digest).is_none());
+    }
+}
