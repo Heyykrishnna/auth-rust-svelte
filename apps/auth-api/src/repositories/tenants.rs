@@ -822,13 +822,51 @@ where
     Ok(env)
 }
 
-#[derive(sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+pub struct PublishableLookupRow {
+    #[sqlx(flatten)]
+    pub environment: ApplicationEnvironment,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+pub async fn find_active_publishable_lookup<'e, E>(
+    executor: E,
+    public_key: &str,
+) -> Result<Option<PublishableLookupRow>, AppError>
+where
+    E: PgExecutor<'e>,
+{
+    let row = sqlx::query_as::<_, PublishableLookupRow>(
+        r#"
+        SELECT ae.id, ae.application_id, ae.kind, ae.slug, ae.enrollment_policy, ae.session_ttl_secs, ae.access_token_ttl_secs, ae.require_email_verification, ae.require_mfa, ae.branding, ae.settings, ae.status, ae.created_at, ae.updated_at,
+               ac.expires_at
+        FROM application_credentials ac
+        JOIN application_environments ae ON ae.id = ac.environment_id
+        JOIN applications a ON a.id = ae.application_id
+        WHERE ac.credential_type = 'publishable'
+          AND ac.public_key = $1
+          AND ac.revoked_at IS NULL
+          AND (ac.expires_at IS NULL OR ac.expires_at > NOW())
+          AND ae.status = 'active'
+          AND a.status = 'active'
+        LIMIT 1
+        "#,
+    )
+    .bind(public_key)
+    .fetch_optional(executor)
+    .await?;
+
+    Ok(row)
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
 pub struct SecretAuthLookupRow {
     #[sqlx(flatten)]
     pub environment: ApplicationEnvironment,
     pub credential_id: Uuid,
     pub stored_secret_hash: String,
     pub scopes: Vec<String>,
+    pub expires_at: Option<DateTime<Utc>>,
 }
 
 pub async fn find_active_environment_by_secret_hash<'e, E>(
@@ -857,7 +895,8 @@ where
             ae.require_mfa, ae.branding, ae.settings, ae.status, ae.created_at, ae.updated_at,
             ac.id AS credential_id,
             ac.secret_hash AS stored_secret_hash,
-            ac.scopes
+            ac.scopes,
+            ac.expires_at
         FROM application_credentials ac
         JOIN application_environments ae ON ae.id = ac.environment_id
         JOIN applications a ON a.id = ae.application_id
