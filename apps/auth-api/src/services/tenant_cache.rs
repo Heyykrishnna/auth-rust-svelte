@@ -12,7 +12,9 @@ use crate::config::AppConfig;
 use crate::errors::AppError;
 use crate::models::{ApplicationEnvironment, EnvironmentId};
 use crate::repositories::redis_keys;
-use crate::repositories::tenants::{self as tenant_repo, PublishableLookupRow};
+use crate::repositories::tenants::{
+    self as tenant_repo, PublishableLookupRow, SecretAuthLookupRow,
+};
 use crate::services::tokens::hash_token;
 
 const L1_TTL_SECS: u64 = 15;
@@ -28,6 +30,12 @@ struct CachedPublishableEntry {
 }
 
 #[derive(Clone)]
+struct CachedSecretEntry {
+    lookup: SecretAuthLookupRow,
+    cached_until: Instant,
+}
+
+#[derive(Clone)]
 struct CachedEnvEntry {
     environment: ApplicationEnvironment,
     cached_until: Instant,
@@ -36,6 +44,11 @@ struct CachedEnvEntry {
 fn publishable_l1() -> &'static Mutex<HashMap<(String, String), CachedPublishableEntry>> {
     static CACHE: OnceLock<Mutex<HashMap<(String, String), CachedPublishableEntry>>> =
         OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn secret_l1() -> &'static Mutex<HashMap<(String, String), CachedSecretEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<(String, String), CachedSecretEntry>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -150,6 +163,10 @@ fn pk_redis_key(digest: &str) -> String {
     redis_keys::global_key("cred_lookup", &format!("pk:{digest}"))
 }
 
+fn sk_redis_key(digest: &str) -> String {
+    redis_keys::global_key("cred_lookup", &format!("sk:{digest}"))
+}
+
 fn env_redis_key(env_id: EnvironmentId) -> String {
     redis_keys::env_key(env_id, "env_record", "active")
 }
@@ -230,6 +247,73 @@ pub async fn resolve_publishable_environment(
     Ok(Some(row.environment))
 }
 
+fn read_secret_l1(scope: &str, digest: &str) -> Option<SecretAuthLookupRow> {
+    let now = Instant::now();
+    let now_utc = Utc::now();
+    let map = secret_l1().lock().ok()?;
+    let entry = map.get(&(scope.to_string(), digest.to_string()))?;
+    if entry.cached_until > now && is_not_expired(entry.lookup.expires_at, now_utc) {
+        Some(entry.lookup.clone())
+    } else {
+        None
+    }
+}
+
+fn store_secret_l1(scope: &str, digest: &str, row: &SecretAuthLookupRow) {
+    let Some(deadline) = bounded_l1_deadline(row.expires_at) else {
+        return;
+    };
+    if let Ok(mut map) = secret_l1().lock() {
+        insert_bounded(
+            &mut map,
+            (scope.to_string(), digest.to_string()),
+            CachedSecretEntry {
+                lookup: row.clone(),
+                cached_until: deadline,
+            },
+            |entry, now| entry.cached_until > now,
+        );
+    }
+    cache_env_in_l1(scope, &row.environment);
+}
+
+pub async fn resolve_secret_auth_lookup(
+    db: &PgPool,
+    redis: &RedisPool,
+    config: &AppConfig,
+    secret_digest: &str,
+) -> Result<Option<SecretAuthLookupRow>, AppError> {
+    let scope = db_scope(config);
+
+    if let Some(row) = read_secret_l1(&scope, secret_digest) {
+        return Ok(Some(row));
+    }
+
+    let _guard = miss_lock_for(secret_digest).lock().await;
+    if let Some(row) = read_secret_l1(&scope, secret_digest) {
+        return Ok(Some(row));
+    }
+
+    let rkey = sk_redis_key(secret_digest);
+    if let Some(row) = read_l2_json::<SecretAuthLookupRow>(redis, &rkey).await {
+        if is_not_expired(row.expires_at, Utc::now()) {
+            store_secret_l1(&scope, secret_digest, &row);
+            return Ok(Some(row));
+        }
+    }
+
+    let Some(row) = tenant_repo::find_secret_auth_lookup(db, secret_digest).await? else {
+        return Ok(None);
+    };
+
+    store_secret_l1(&scope, secret_digest, &row);
+    if let Some(l2_ttl) = bounded_ttl_secs(L2_TTL_SECS, row.expires_at) {
+        write_l2_json(redis, &rkey, &row, l2_ttl).await;
+    }
+
+    Ok(Some(row))
+}
+
 fn read_env_l1(scope: &str, env_id: EnvironmentId) -> Option<ApplicationEnvironment> {
     let now = Instant::now();
     let map = env_by_id_l1().lock().ok()?;
@@ -287,6 +371,11 @@ pub async fn invalidate_credential(redis: &RedisPool, env_id: EnvironmentId, raw
             key_digest != &digest && entry.environment.id != env_id
         });
     }
+    if let Ok(mut map) = secret_l1().lock() {
+        map.retain(|(_, key_digest), entry| {
+            key_digest != &digest && entry.lookup.environment.id != env_id
+        });
+    }
     if let Ok(mut map) = env_by_id_l1().lock() {
         map.retain(|(_, cached_env_id), _| *cached_env_id != env_id);
     }
@@ -294,9 +383,10 @@ pub async fn invalidate_credential(redis: &RedisPool, env_id: EnvironmentId, raw
     if let Ok(mut conn) = redis.get().await {
         let env_cred_key = redis_keys::env_credential_cache_key(env_id, raw_or_digest);
         let pk_key = pk_redis_key(&digest);
+        let sk_key = sk_redis_key(&digest);
         let env_key = env_redis_key(env_id);
         let _: Result<(), _> = redis::cmd("DEL")
-            .arg(&[env_cred_key, pk_key, env_key])
+            .arg(&[env_cred_key, pk_key, sk_key, env_key])
             .query_async(&mut conn)
             .await;
     }
@@ -306,6 +396,9 @@ pub async fn invalidate_environment(db: &PgPool, redis: &RedisPool, env_id: Envi
     if let Ok(mut map) = publishable_l1().lock() {
         map.retain(|_, entry| entry.environment.id != env_id);
     }
+    if let Ok(mut map) = secret_l1().lock() {
+        map.retain(|_, entry| entry.lookup.environment.id != env_id);
+    }
     if let Ok(mut map) = env_by_id_l1().lock() {
         map.retain(|(_, cached_env_id), _| *cached_env_id != env_id);
     }
@@ -313,6 +406,10 @@ pub async fn invalidate_environment(db: &PgPool, redis: &RedisPool, env_id: Envi
     let mut keys_to_delete = vec![env_redis_key(env_id)];
     if let Ok(creds) = tenant_repo::list_environment_credentials(db, env_id).await {
         for cred in creds {
+            if let Some(hash) = cred.secret_hash {
+                keys_to_delete.push(sk_redis_key(&hash));
+                keys_to_delete.push(redis_keys::env_credential_cache_key(env_id, &hash));
+            }
             if let Some(pk) = cred.public_key {
                 let digest = hash_token(&pk);
                 keys_to_delete.push(pk_redis_key(&digest));
@@ -331,6 +428,9 @@ pub async fn invalidate_environment(db: &PgPool, redis: &RedisPool, env_id: Envi
 
 pub fn clear_all_l1_caches() {
     if let Ok(mut map) = publishable_l1().lock() {
+        map.clear();
+    }
+    if let Ok(mut map) = secret_l1().lock() {
         map.clear();
     }
     if let Ok(mut map) = env_by_id_l1().lock() {
