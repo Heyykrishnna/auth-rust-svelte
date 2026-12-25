@@ -10,6 +10,7 @@ use axum::response::{IntoResponse, Response};
 use crate::middleware::tenant::PUBLISHABLE_KEY_HEADER;
 use crate::repositories::tenants as tenant_repo;
 use crate::services::domains as domain_service;
+use crate::services::tenant_cache;
 use crate::AppState;
 
 const ALLOWED_METHODS_HEADER: &str = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
@@ -78,8 +79,13 @@ async fn is_origin_permitted(
     }
 
     if let Some(pk) = publishable_key {
-        if let Ok(Some(env)) =
-            tenant_repo::find_active_environment_by_publishable_key(&state.db, pk).await
+        if let Ok(Some(env)) = tenant_cache::resolve_publishable_environment(
+            &state.db,
+            &state.redis,
+            &state.config,
+            pk,
+        )
+        .await
         {
             if let Ok(origins) =
                 domain_service::get_cached_allowed_origins(&state.db, &state.redis, env.id).await
