@@ -336,9 +336,7 @@ pub async fn update_application(
     .await?;
     commit_tx(tx).await?;
 
-    if updated.status != "active" {
-        invalidate_all_app_caches(db, redis, app_id).await;
-    }
+    invalidate_all_app_caches(db, redis, app_id).await;
 
     Ok(updated)
 }
@@ -378,16 +376,7 @@ async fn invalidate_all_app_caches(db: &PgPool, redis: &RedisPool, app_id: Appli
     if let Ok(envs) = tenant_repo::list_application_environments(db, app_id).await {
         for env in envs {
             domain_service::invalidate_allowed_origins_cache(redis, env.id).await;
-            if let Ok(creds) = tenant_repo::list_environment_credentials(db, env.id).await {
-                for cred in creds {
-                    if let Some(hash) = cred.secret_hash {
-                        cred_service::invalidate_credential_cache(redis, env.id, &hash).await;
-                    }
-                    if let Some(pk) = cred.public_key {
-                        cred_service::invalidate_credential_cache(redis, env.id, &pk).await;
-                    }
-                }
-            }
+            crate::services::tenant_cache::invalidate_environment(db, redis, env.id).await;
         }
     }
 }
@@ -407,6 +396,7 @@ pub async fn get_environment_for_developer(
 
 pub async fn update_environment_settings(
     db: &PgPool,
+    redis: &RedisPool,
     developer_id: DeveloperId,
     app_id: ApplicationId,
     kind: EnvironmentKind,
@@ -467,6 +457,8 @@ pub async fn update_environment_settings(
     )
     .await?;
     commit_tx(tx).await?;
+
+    crate::services::tenant_cache::invalidate_environment(db, redis, existing.id).await;
 
     Ok(updated)
 }

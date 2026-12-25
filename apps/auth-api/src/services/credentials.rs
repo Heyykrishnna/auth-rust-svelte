@@ -106,10 +106,7 @@ pub async fn invalidate_credential_cache(
     environment_id: EnvironmentId,
     key_digest: &str,
 ) {
-    if let Ok(mut conn) = redis.get().await {
-        let key = redis_keys::env_credential_cache_key(environment_id, key_digest);
-        let _: Result<(), _> = redis::cmd("DEL").arg(&key).query_async(&mut conn).await;
-    }
+    crate::services::tenant_cache::invalidate_credential(redis, environment_id, key_digest).await;
 }
 
 pub async fn should_record_last_used(

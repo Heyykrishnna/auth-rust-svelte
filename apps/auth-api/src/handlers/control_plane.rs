@@ -490,9 +490,15 @@ pub async fn update_environment(
     Json(body): Json<UpdateEnvironmentInput>,
 ) -> Result<Json<ApplicationEnvironment>, AppError> {
     let kind = parse_env_kind(&env_kind)?;
-    let updated =
-        control_plane::update_environment_settings(&state.db, dev.developer_id, app_id, kind, body)
-            .await?;
+    let updated = control_plane::update_environment_settings(
+        &state.db,
+        &state.redis,
+        dev.developer_id,
+        app_id,
+        kind,
+        body,
+    )
+    .await?;
     Ok(Json(updated))
 }
 
