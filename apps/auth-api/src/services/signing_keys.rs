@@ -7,6 +7,9 @@ use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -182,6 +185,7 @@ pub async fn ensure_active_signing_key(
     )
     .await?;
 
+    invalidate_jwks_cache();
     Ok(record)
 }
 
@@ -214,12 +218,14 @@ pub async fn rotate_signing_key(
     .await?;
     commit_tx(tx).await?;
 
+    invalidate_jwks_cache();
     crate::services::tokens::invalidate_signing_key_cache();
     Ok(new_active)
 }
 
 pub async fn revoke_signing_key(db: &PgPool, kid: &str) -> Result<bool, AppError> {
     let revoked = key_repo::revoke_signing_key_by_kid(db, kid).await?;
+    invalidate_jwks_cache();
     crate::services::tokens::invalidate_signing_key_kid(kid);
     Ok(revoked)
 }
@@ -236,10 +242,64 @@ pub fn decrypt_signing_key_pkcs8(
     )
 }
 
+const JWKS_CACHE_TTL_SECS: u64 = 30;
+const JWKS_CACHE_MAX_ENTRIES: usize = 64;
+
+#[derive(Clone)]
+struct CachedJwksEntry {
+    jwks: JwksDocument,
+    etag: String,
+    expires_at: Instant,
+}
+
+fn jwks_cache() -> &'static Mutex<HashMap<String, CachedJwksEntry>> {
+    static JWKS_CACHE: OnceLock<Mutex<HashMap<String, CachedJwksEntry>>> = OnceLock::new();
+    JWKS_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn jwks_refresh_lock() -> &'static tokio::sync::Mutex<()> {
+    static JWKS_REFRESH_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    JWKS_REFRESH_LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+pub fn invalidate_jwks_cache() {
+    if let Ok(mut cache) = jwks_cache().lock() {
+        cache.clear();
+    }
+}
+
+fn jwks_cache_scope(config: &AppConfig) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(config.database_url.as_bytes());
+    hex::encode(hasher.finalize())
+}
+
+fn read_cached_jwks(scope: &str, now: Instant) -> Option<(JwksDocument, String)> {
+    let cache = jwks_cache().lock().ok()?;
+    let entry = cache.get(scope)?;
+    if entry.expires_at > now {
+        Some((entry.jwks.clone(), entry.etag.clone()))
+    } else {
+        None
+    }
+}
+
 pub async fn build_jwks_with_etag(
     db: &PgPool,
     config: &AppConfig,
 ) -> Result<(JwksDocument, String), AppError> {
+    let scope = jwks_cache_scope(config);
+    let now = Instant::now();
+    if let Some(hit) = read_cached_jwks(&scope, now) {
+        return Ok(hit);
+    }
+
+    let _guard = jwks_refresh_lock().lock().await;
+    let now_after_lock = Instant::now();
+    if let Some(hit) = read_cached_jwks(&scope, now_after_lock) {
+        return Ok(hit);
+    }
+
     let mut keys = key_repo::list_jwks_signing_keys(db).await?;
     if keys.is_empty() {
         let active = ensure_active_signing_key(db, config).await?;
@@ -255,6 +315,24 @@ pub async fn build_jwks_with_etag(
     hasher.update(&serialized);
     let etag = format!("\"{}\"", hex::encode(hasher.finalize()));
 
+    if let Ok(mut cache) = jwks_cache().lock() {
+        let inserted_at = Instant::now();
+        if cache.len() >= JWKS_CACHE_MAX_ENTRIES {
+            cache.retain(|_, entry| entry.expires_at > inserted_at);
+            if cache.len() >= JWKS_CACHE_MAX_ENTRIES {
+                cache.clear();
+            }
+        }
+        cache.insert(
+            scope,
+            CachedJwksEntry {
+                jwks: jwks.clone(),
+                etag: etag.clone(),
+                expires_at: inserted_at + Duration::from_secs(JWKS_CACHE_TTL_SECS),
+            },
+        );
+    }
+
     Ok((jwks, etag))
 }
 
@@ -266,3 +344,4 @@ impl std::fmt::Debug for GeneratedEs256Key {
             .finish_non_exhaustive()
     }
 }
+
